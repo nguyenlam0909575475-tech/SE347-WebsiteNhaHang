@@ -4,10 +4,10 @@
 
 export const site = {
   name: 'Grilli',
-  tagline: 'Nhà hàng nướng than & ẩm thực Âu–Việt',
+  tagline: 'Nhà hàng Bếp Than Hoa & Rượu Vang',
   address: '102 Đường số 9, P. Linh Trung, TP. Thủ Đức',
   addressFull: '102 Đường số 9, phường Linh Trung, TP. Thủ Đức, TP. Hồ Chí Minh',
-  hoursShort: 'Hằng ngày: 8:00 – 22:00',
+  hoursShort: 'Mở cửa mỗi ngày · 11:00 – 14:00 & 17:30 – 22:00',
   phone: '028 3812 4567',
   phoneHref: 'tel:+842838124567',
   hotline: '0909 486 120',
@@ -15,12 +15,11 @@ export const site = {
   email: 'datban@grilli.vn',
   emailHref: 'mailto:datban@grilli.vn',
   mapEmbed:
-    'https://www.google.com/maps?q=Linh+Trung,+Th%E1%BB%A7+%C4%90%E1%BB%A9c,+H%E1%BB%93+Ch%C3%AD+Minh&z=15&output=embed',
+    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d7836.6875!2d106.7695!3d10.8672!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3175276398969f7b%3A0x9672b7efd0893fc4!2zTGluaCBUcnVuZywgVGjhu6cgxJDhu6ljLCBI4buTIENow60gTWluaA!5e0!3m2!1svi!2svn!4v1700000000000!5m2!1svi!2svn',
   mapLink: 'https://www.google.com/maps/search/?api=1&query=Linh+Trung+Thu+Duc+Ho+Chi+Minh',
   hours: [
-    { label: 'Bữa sáng & cà phê', value: '8:00 – 10:30' },
     { label: 'Bữa trưa', value: '11:00 – 14:00' },
-    { label: 'Bữa tối', value: '17:30 – 22:00' },
+    { label: 'Bữa tối & hầm vang', value: '17:30 – 22:00' },
   ],
   socials: [
     { label: 'Facebook', href: 'https://facebook.com' },
@@ -35,7 +34,7 @@ export const navLinks = [
   { id: 'story', label: 'Câu chuyện' },
   { id: 'menu', label: 'Thực đơn' },
   { id: 'experience', label: 'Trải nghiệm' },
-  { id: 'gallery', label: 'Thư viện' },
+  { id: 'gallery', label: 'Không gian' },
   { id: 'contact', label: 'Liên hệ' },
 ] as const
 

@@ -325,12 +325,16 @@ export default function Menu() {
         )}
 
         <p className="menu-text text-center">
-          Phục vụ <span className="span">11:00 – 14:00</span> và <span className="span">17:30 – 22:00</span>. Bữa sáng 8:00 – 10:30 có thực đơn riêng.
+          Bếp mở lửa hai ca mỗi ngày: <span className="span">11:00 – 14:00</span> và <span className="span">17:30 – 22:00</span> · Giá trên thực đơn chưa bao gồm VAT.
         </p>
       </div>
 
-      <img src="images/grilli/shape-5.png" width="921" height="1036" loading="lazy" alt="" className="shape shape-menu-1" aria-hidden="true" />
-      <img src="images/grilli/shape-6.png" width="343" height="345" loading="lazy" alt="" className="shape shape-menu-2" aria-hidden="true" />
+      <div className="shape-wrap shape-menu-1" aria-hidden="true">
+        <img src="images/grilli/shape-5.png" width="921" height="1036" loading="lazy" alt="" className="shape-ink move-anim" />
+      </div>
+      <div className="shape-wrap shape-menu-2" aria-hidden="true">
+        <img src="images/grilli/shape-6.png" width="343" height="345" loading="lazy" alt="" className="shape-ink move-anim-alt" />
+      </div>
 
       <MenuDetail
         item={openItem}

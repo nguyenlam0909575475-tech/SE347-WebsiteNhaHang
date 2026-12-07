@@ -21,7 +21,7 @@ import Gallery from './components/sections/Gallery'
 import Experience from './components/sections/Experience'
 import Testimonials from './components/sections/Testimonials'
 import Reservation from './components/sections/Reservation'
-import Contact from './components/sections/Contact'
+import Strengths from './components/sections/Strengths'
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -84,11 +84,11 @@ export default function App() {
         <Menu />
         <Marquee />
         <Chef />
-        <Gallery />
         <Experience />
+        <Gallery />
+        <Strengths />
         <Testimonials />
         <Reservation />
-        <Contact />
       </main>
       <Footer />
       <BackToTop />

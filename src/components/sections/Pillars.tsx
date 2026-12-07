@@ -154,8 +154,12 @@ export default function Pillars() {
         </ul>
       </div>
 
-      <img src="images/grilli/shape-1.png" width="246" height="412" loading="lazy" alt="" className="shape shape-pillar-1" aria-hidden="true" />
-      <img src="images/grilli/shape-2.png" width="343" height="345" loading="lazy" alt="" className="shape shape-pillar-2" aria-hidden="true" />
+      <div className="shape-wrap shape-pillar-1" aria-hidden="true">
+        <img src="images/grilli/shape-1.png" width="246" height="412" loading="lazy" alt="" className="shape-ink move-anim" />
+      </div>
+      <div className="shape-wrap shape-pillar-2" aria-hidden="true">
+        <img src="images/grilli/shape-2.png" width="343" height="345" loading="lazy" alt="" className="shape-ink move-anim-alt" />
+      </div>
     </section>
   )
 }

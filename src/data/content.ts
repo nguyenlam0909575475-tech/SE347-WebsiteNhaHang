@@ -91,10 +91,10 @@ export type GalleryCategory = 'space' | 'food' | 'bar' | 'kitchen'
 
 export const galleryFilters: { id: 'all' | GalleryCategory; label: string }[] = [
   { id: 'all', label: 'Tất cả' },
-  { id: 'space', label: 'Không gian' },
-  { id: 'food', label: 'Món ăn' },
-  { id: 'bar', label: 'Quầy bar' },
-  { id: 'kitchen', label: 'Trong bếp' },
+  { id: 'space', label: 'Phòng ăn & Phòng riêng' },
+  { id: 'food', label: 'Món nướng' },
+  { id: 'bar', label: 'Hầm vang & Quầy bar' },
+  { id: 'kitchen', label: 'Bếp than mở' },
 ]
 
 export interface GalleryItem {
@@ -106,117 +106,99 @@ export interface GalleryItem {
 }
 
 export const gallery: GalleryItem[] = [
-  { id: 'g1', src: 'images/gal-room-dark.webp', caption: 'Sảnh tầng trệt lúc 19 giờ', category: 'space', shape: 'wide' },
-  { id: 'g2', src: 'images/gal-flames.webp', caption: 'Ca tối, khu bếp nóng', category: 'kitchen', shape: 'tall' },
-  { id: 'g3', src: 'images/gal-steak-spread.webp', caption: 'Mâm nướng cho nhóm 4 người', category: 'food', shape: 'square' },
-  { id: 'g4', src: 'images/gal-bar.webp', caption: 'Ba ly cocktail nhiệt đới tại quầy bar', category: 'bar', shape: 'wide' },
-  { id: 'g5', src: 'images/gal-table.webp', caption: 'Bàn đôi bên ánh nến tầng 2', category: 'space', shape: 'tall' },
-  { id: 'g6', src: 'images/gal-grill.webp', caption: 'Xiên bò nướng trên vỉ than nhãn', category: 'kitchen', shape: 'wide' },
-  { id: 'g7', src: 'images/gal-shrimp.webp', caption: 'Tôm sú nướng muối ớt', category: 'food', shape: 'square' },
-  { id: 'g8', src: 'images/gal-whisky.webp', caption: 'Old Fashioned với đá viên đục tay', category: 'bar', shape: 'tall' },
-  { id: 'g9', src: 'images/gal-room-window.webp', caption: 'Phòng riêng ấm cúng cho 10 – 12 khách', category: 'space', shape: 'wide' },
-  { id: 'g10', src: 'images/gal-chopping.webp', caption: 'Sơ chế nguyên liệu trước giờ mở cửa', category: 'kitchen', shape: 'tall' },
-  { id: 'g11', src: 'images/gal-grill-platter.webp', caption: 'Mâm xiên thịt và rau củ nướng than', category: 'food', shape: 'tall' },
-  { id: 'g12', src: 'images/gal-spritz.webp', caption: 'Bàn tiệc vang cho buổi họp mặt thân mật', category: 'bar', shape: 'tall' },
-  { id: 'g13', src: 'images/gal-room-warm.webp', caption: 'Không gian tầng lửng khi lên đèn', category: 'space', shape: 'wide' },
-  { id: 'g14', src: 'images/gal-pasta.webp', caption: 'Mì tươi cán tay cho bữa tối gia đình', category: 'food', shape: 'tall' },
-  { id: 'g15', src: 'images/gal-toast.webp', caption: 'Góc bàn yên tĩnh tối cuối tuần', category: 'bar', shape: 'wide' },
-  { id: 'g16', src: 'images/gal-room-top.webp', caption: 'Sảnh chính nhìn từ tầng lửng', category: 'space', shape: 'tall' },
+  { id: 'g1', src: 'images/gal-room-dark.webp?v=4', caption: 'Sảnh chính tầng trệt trước giờ đón khách tối', category: 'space', shape: 'wide' },
+  { id: 'g2', src: 'images/gal-grill.webp?v=4', caption: 'Thăn bò nướng trực tiếp trên vỉ gang lửa than nhãn', category: 'kitchen', shape: 'tall' },
+  { id: 'g3', src: 'images/gal-steak-spread.webp?v=4', caption: 'Thăn ngoại bò thái lát dùng kèm tỏi nướng và nấm đùi gà', category: 'food', shape: 'square' },
+  { id: 'g4', src: 'images/gal-bar.webp?v=4', caption: 'Quầy bar đá trầm và tủ rượu vang nhìn từ sảnh chính', category: 'bar', shape: 'wide' },
+  { id: 'g5', src: 'images/gal-room-window.webp?v=4', caption: 'Bàn đôi bên ánh nến dành cho những buổi hẹn riêng tư', category: 'space', shape: 'tall' },
+  { id: 'g6', src: 'images/story-main.webp?v=4', caption: 'Sườn non sém cạnh trên bếp than hoa đỏ lửa', category: 'kitchen', shape: 'square' },
+  { id: 'g7', src: 'images/gal-shrimp.webp?v=4', caption: 'Tôm sú biển nướng nguyên vỏ giữ vị ngọt tự nhiên', category: 'food', shape: 'wide' },
+  { id: 'g8', src: 'images/gal-whisky.webp?v=4', caption: 'Ly cocktail Old Fashioned pha cùng đá nguyên khối vạt tay', category: 'bar', shape: 'tall' },
+  { id: 'g9', src: 'images/exp-private.webp?v=4', caption: 'Phòng riêng tầng lửng dành cho nhóm từ 6 đến 12 khách', category: 'space', shape: 'wide' },
+  { id: 'g10', src: 'images/gal-flames.webp?v=4', caption: 'Gian bếp mở luôn đỏ lửa suốt ca phục vụ buổi tối', category: 'kitchen', shape: 'tall' },
+  { id: 'g11', src: 'images/gal-spritz.webp?v=4', caption: 'Hầm vang gỗ sồi bảo quản 140 nhãn vang ở nhiệt độ tiêu chuẩn', category: 'bar', shape: 'wide' },
+  { id: 'g12', src: 'images/exp-acoustic.webp?v=4', caption: 'Góc ban công thoáng gió có nhạc guitar mộc tối cuối tuần', category: 'space', shape: 'square' },
 ]
 
 export interface Experience {
   id: string
   title: string
   meta: string
+  capacity: string
+  cta: string
   text: string
   image: string
-  price: string
 }
 
 export const experiences: Experience[] = [
   {
     id: 'chef-table',
-    title: 'Bàn bếp trưởng',
-    meta: 'Tối thứ 5 – thứ 7 · 6 khách',
-    text: 'Ngồi ngay quầy bếp, 7 món nhỏ do bếp trưởng chọn theo chợ hôm đó. Có thể hỏi bếp bất cứ điều gì.',
-    image: 'images/exp-chef-table.webp',
-    price: '1.650.000đ / khách',
+    title: 'Quầy bếp than mở',
+    meta: 'Tầng trệt · Đối diện bếp lửa',
+    capacity: 'Dãy 6 ghế lẻ',
+    cta: 'Đặt bàn khu vực này',
+    text: 'Ngồi ngay trước gian bếp mở để ngắm lửa than nhãn đỏ hồng, nghe tiếng thịt xèo trên vỉ gang và thưởng thức món nướng vừa lên đĩa.',
+    image: 'images/exp-chef-table.webp?v=4',
   },
   {
     id: 'private',
-    title: 'Phòng riêng',
-    meta: 'Mỗi ngày · 8 – 12 khách',
-    text: 'Phòng tầng 2 có cửa riêng, màn hình chiếu và loa. Hợp sinh nhật, họp mặt công ty, ra mắt gia đình.',
-    image: 'images/exp-private.webp',
-    price: 'Tối thiểu 6.000.000đ',
-  },
-  {
-    id: 'wine',
-    title: 'Tối vang thứ Sáu',
-    meta: 'Thứ 6 hằng tuần · 19:00',
-    text: 'Năm loại vang rót thử, mỗi loại đi với một món nhỏ. Sommelier của quán giới thiệu từng chai.',
-    image: 'images/exp-wine.webp',
-    price: '890.000đ / khách',
+    title: 'Phòng riêng tầng lửng',
+    meta: 'Tầng lửng · Không gian khép kín',
+    capacity: 'Nhóm 6 – 12 khách',
+    cta: 'Đặt phòng riêng',
+    text: 'Phòng riêng bàn gỗ dài có cửa cách âm và hệ thống nhạc độc lập, phù hợp cho tiệc sinh nhật ấm cúng hoặc buổi gặp gỡ đối tác cần sự kín đáo.',
+    image: 'images/exp-private.webp?v=4',
   },
   {
     id: 'acoustic',
-    title: 'Acoustic cuối tuần',
-    meta: 'Thứ 7, CN · 19:30 – 21:30',
-    text: 'Guitar và hát mộc ở góc ban công. Không phụ thu, chỉ cần đặt bàn khu ban công trước.',
-    image: 'images/exp-acoustic.webp',
-    price: 'Không phụ thu',
+    title: 'Ban công thoáng gió',
+    meta: 'Thứ Bảy & Chủ Nhật · 19:30 – 21:30',
+    capacity: 'Bàn 2 – 6 khách',
+    cta: 'Đặt bàn ban công',
+    text: 'Khoảng ban công nhiều cây xanh đón gió mát buổi tối. Riêng hai tối cuối tuần từ 19:30 có thêm tiếng đàn guitar mộc nhẹ nhàng.',
+    image: 'images/exp-acoustic.webp?v=4',
   },
 ]
 
 export interface Testimonial {
   id: string
   name: string
-  role: string
+  avatar: string
   quote: string
   rating: number
-  source: string
-  date: string
 }
 
 export const testimonials: Testimonial[] = [
   {
     id: 't1',
     name: 'Nguyễn Thảo Vy',
-    role: 'Đặt phòng riêng sinh nhật mẹ',
+    avatar: 'images/avatar-1.webp',
     quote:
-      'Phòng riêng sạch, nhân viên nhớ trước là mẹ mình ăn kiêng muối nên bếp làm riêng phần sườn ít mặn. Bánh phúc bồn tử hết sớm nên nhớ dặn giữ trước.',
+      'Phòng riêng ấm cúng và kín đáo, nhân viên tinh ý nhớ trước mẹ mình ăn nhạt nên bếp làm riêng phần sườn ít muối rất vừa miệng. Bánh phúc bồn tử cuối tuần hay hết sớm nên dặn giữ trước là chuẩn nhất.',
     rating: 5,
-    source: 'Google Maps',
-    date: 'Tháng 10/2025',
   },
   {
     id: 't2',
     name: 'Lê Hoàng Phúc',
-    role: 'Khách quen khu Linh Trung',
+    avatar: 'images/avatar-2.webp',
     quote:
-      'Thăn bò nướng đúng độ mình yêu cầu, miếng cắt ra còn hồng đều. Giá không rẻ nhưng so với mấy steakhouse quận 1 thì dễ chịu hơn và đỗ xe tiện.',
+      'Thăn bò nướng đúng độ chín vừa mình dặn, lát cắt hồng mọng và dậy mùi khói than nhãn rất rõ. Không gian tối dịu, nhạc nhẹ vừa đủ để ngồi trò chuyện lâu mà không bị ồn.',
     rating: 5,
-    source: 'Google Maps',
-    date: 'Tháng 9/2025',
   },
   {
     id: 't3',
     name: 'Phạm Quốc Bảo',
-    role: 'Tối vang thứ Sáu',
+    avatar: 'images/avatar-3.webp',
     quote:
-      'Lần đầu đi tasting vang mà không thấy ngợp. Anh sommelier giải thích dễ hiểu, cặp cá hồi với Chardonnay là ngon nhất tối đó. Chỉ tiếc phòng hơi ồn lúc đông.',
-    rating: 4,
-    source: 'Facebook',
-    date: 'Tháng 8/2025',
+      'Lần đầu thử ghép vang tại bàn mà cảm giác rất gần gũi, không hề bị ngợp. Bạn phục vụ gợi ý cặp cá hồi áp chảo dùng cùng vang trắng Alsace thanh mát, hợp vị đến miếng cuối cùng.',
+    rating: 5,
   },
   {
     id: 't4',
     name: 'Trịnh Mai Anh',
-    role: 'Họp mặt nhóm 9 người',
+    avatar: 'images/avatar-4.webp',
     quote:
-      'Đặt online lúc 10 giờ, 10 giờ 12 có lễ tân gọi lại xác nhận và hỏi thêm có ai dị ứng hải sản không. Mâm nướng cho nhóm vừa đủ, không phải gọi thêm.',
+      'Vừa gửi yêu cầu đặt bàn khoảng mười phút đã có lễ tân gọi xác nhận chu đáo và hỏi kỹ xem đoàn có ai dị ứng hải sản không. Khay nướng lên bàn nóng hổi, ai trong nhóm cũng ưng ý.',
     rating: 5,
-    source: 'Google Maps',
-    date: 'Tháng 11/2025',
   },
 ]

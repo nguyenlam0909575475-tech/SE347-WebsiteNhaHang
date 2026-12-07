@@ -128,7 +128,7 @@ export default function MenuDetail({ item, onClose }: Props) {
           )}
 
           <Button variant="secondary" onClick={reserve}>
-            Đặt bàn & giữ món này
+            Đặt bàn & đặt trước món này
           </Button>
         </div>
       </div>

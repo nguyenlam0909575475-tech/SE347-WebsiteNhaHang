@@ -85,6 +85,13 @@ html.lenis body { height: auto; }
 .lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
 .lenis [data-lenis-prevent] { overscroll-behavior: contain; }
 
+/* Prevent GSAP SplitText line-masks from clipping tall Vietnamese stacked diacritics (ố, ể, ử, ệ, ẫ) */
+[style*='overflow: clip'],
+.split-line-mask {
+  padding-block: 0.16em 0.08em;
+  margin-block: -0.16em -0.08em;
+}
+
 /* -------- typography -------- */
 .display-1,
 .headline-1,
@@ -94,14 +101,15 @@ html.lenis body { height: auto; }
 .title-3 {
   color: var(--white);
   font-family: var(--font-display);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   line-height: var(--lineHeight-2);
-  letter-spacing: -0.005em;
+  letter-spacing: 0;
 }
 
 .display-1 {
   font-size: var(--fontSize-display-1);
-  line-height: 1.02em;
+  font-weight: var(--weight-medium);
+  line-height: 1.06em;
 }
 
 .headline-1 { font-size: var(--fontSize-headline-1); }
@@ -166,7 +174,7 @@ html.lenis body { height: auto; }
   position: relative;
   color: var(--gold-crayola);
   font-size: var(--fontSize-label-2);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
   letter-spacing: var(--letterSpacing-2);
   margin-block-end: 14px;
@@ -202,12 +210,12 @@ html.lenis body { height: auto; }
   display: inline-block;
   color: var(--gold-crayola);
   font-size: var(--fontSize-label-2);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
   letter-spacing: var(--letterSpacing-5);
   max-width: max-content;
-  border: 2px solid var(--gold-crayola);
-  padding: 13px 40px;
+  border: 1.5px solid var(--gold-crayola);
+  padding: 13px 38px;
   overflow: hidden;
   z-index: 1;
   white-space: nowrap;
@@ -276,7 +284,7 @@ html.lenis body { height: auto; }
   text-transform: uppercase;
   letter-spacing: var(--letterSpacing-3);
   font-size: var(--fontSize-label-2);
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   transition: var(--transition-1);
 }
 
@@ -319,7 +327,56 @@ html.lenis body { height: auto; }
   display: none;
 }
 
-@media (min-width: 992px) { .shape { display: block; } }
+.shape-wrap {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  display: none;
+  will-change: transform;
+}
+
+.shape-wrap img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Monochrome botanical sketches (shape-1, 2, 4, 5, 6): lifted into crisp warm-chalk line art */
+.shape-ink {
+  filter: invert(1) sepia(0.16) brightness(0.95);
+  opacity: 0.25;
+}
+
+/* Full-color culinary cutouts (shape-3, 7, 8, 9) */
+.shape-photo {
+  opacity: 0.88;
+  filter: drop-shadow(0 18px 28px hsla(0, 0%, 0%, 0.45));
+}
+
+.move-anim {
+  animation: shapeFloat 5.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+.move-anim-alt {
+  animation: shapeFloatAlt 6.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes shapeFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(26px) rotate(1.8deg); }
+}
+
+@keyframes shapeFloatAlt {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-24px) rotate(-2deg); }
+}
+
+@media (min-width: 992px) {
+  .shape,
+  .shape-wrap { display: block; }
+}
 
 .input-field {
   background-color: var(--eerie-black-2);
@@ -332,7 +389,7 @@ html.lenis body { height: auto; }
   font-size: var(--fontSize-body-4);
 }
 
-.input-field::placeholder { color: var(--quick-silver); }
+.input-field::placeholder { color: hsla(36, 10%, 58%, 0.58); }
 .input-field:focus { border-color: var(--gold-crayola); }
 
 textarea.input-field {

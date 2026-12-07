@@ -16,9 +16,9 @@ export interface Area {
 }
 
 export const areas: Area[] = [
-  { id: 'indoor', label: 'Trong nhà', note: 'Máy lạnh, gần bếp mở', tables: 12, minGuests: 1, maxGuests: 12 },
-  { id: 'balcony', label: 'Ban công', note: 'Có mái che, acoustic cuối tuần', tables: 6, minGuests: 1, maxGuests: 8 },
-  { id: 'private', label: 'Phòng riêng', note: '6 – 12 khách, cửa riêng', tables: 1, minGuests: 6, maxGuests: 12 },
+  { id: 'indoor', label: 'Sảnh chính', note: 'Ấm cúng, gần quầy bếp mở', tables: 12, minGuests: 1, maxGuests: 12 },
+  { id: 'balcony', label: 'Ban công', note: 'Thoáng gió, nhạc mộc cuối tuần', tables: 6, minGuests: 1, maxGuests: 8 },
+  { id: 'private', label: 'Phòng riêng', note: 'Khép kín, từ 6 – 12 khách', tables: 1, minGuests: 6, maxGuests: 12 },
 ]
 
 export const SERVICES = [

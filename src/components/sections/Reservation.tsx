@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { site } from '../../data/site'
 import { categories, formatPrice, formatPriceFull, menu, type MenuCategory } from '../../data/menu'
 import {
@@ -20,13 +20,14 @@ import { EVT_PREFILL_RESERVATION, type PrefillDetail } from '../../lib/events'
 import { gsap, useGSAP, MQ, prefersReducedMotion } from '../../lib/gsap'
 import { scrollToTarget } from '../../lib/scroll'
 import Button from '../ui/Button'
-import { IconCalendar, IconCheck, IconClose, IconPhone } from '../ui/Icons'
+import { IconCalendar, IconCheck, IconChevron, IconClose, IconPhone } from '../ui/Icons'
 
 const DAYS_SHOWN = 14
 const MAX_DAYS = 60
-const occasions = ['Không có', 'Sinh nhật', 'Kỷ niệm', 'Gặp đối tác', 'Họp mặt gia đình', 'Cầu hôn']
+const occasions = ['Bữa tối thường ngày', 'Hẹn hò / Kỷ niệm', 'Sinh nhật', 'Tiếp khách / Đối tác', 'Họp mặt gia đình']
 const QUICK_PREORDER_IDS = ['wagyu', 'ribs', 'seabass', 'mousse']
 
+type ServiceId = (typeof SERVICES)[number]['id']
 type Errors = Partial<Record<'name' | 'phone' | 'email' | 'time' | 'guests', string>>
 
 const normalizePhone = (v: string) => v.replace(/[\s.\-()]/g, '')
@@ -39,7 +40,7 @@ function icsFile(b: Booking) {
   const endH = String(Math.min(23, Number(hh) + 2)).padStart(2, '0')
   const end = `${y}${m}${d}T${endH}${mm}00`
   const dishDesc = b.preorders?.length
-    ? ` | Món giữ trước: ${b.preorders.map((p) => `${p.name} x${p.qty}`).join(', ')}`
+    ? ` | Món đặt trước: ${b.preorders.map((p) => `${p.name} x${p.qty}`).join(', ')}`
     : ''
   const body = [
     'BEGIN:VCALENDAR',
@@ -56,6 +57,42 @@ function icsFile(b: Booking) {
     'END:VCALENDAR',
   ].join('\r\n')
   return URL.createObjectURL(new Blob([body], { type: 'text/calendar;charset=utf-8' }))
+}
+
+/** Smooth GSAP height + opacity accordion container for optional booking trays. */
+function GsAccordion({ open, id, children }: { open: boolean; id: string; children: ReactNode }) {
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const mounted = useRef(false)
+
+  useEffect(() => {
+    const el = wrapRef.current
+    if (!el) return
+    if (!mounted.current) {
+      mounted.current = true
+      gsap.set(el, { height: open ? 'auto' : 0, autoAlpha: open ? 1 : 0, overflow: 'hidden' })
+      return
+    }
+    if (prefersReducedMotion()) {
+      gsap.set(el, { height: open ? 'auto' : 0, autoAlpha: open ? 1 : 0 })
+      return
+    }
+    gsap.killTweensOf(el)
+    if (open) {
+      gsap.fromTo(
+        el,
+        { height: el.offsetHeight, autoAlpha: el.offsetHeight > 0 ? 1 : 0 },
+        { height: 'auto', autoAlpha: 1, duration: 0.36, ease: 'power3.out' },
+      )
+    } else {
+      gsap.to(el, { height: 0, autoAlpha: 0, duration: 0.28, ease: 'power2.inOut' })
+    }
+  }, [open])
+
+  return (
+    <div ref={wrapRef} id={id} aria-hidden={!open} className="gs-accordion-panel">
+      <div className="gs-accordion-inner">{children}</div>
+    </div>
+  )
 }
 
 export default function Reservation() {
@@ -80,6 +117,7 @@ export default function Reservation() {
   const [guests, setGuests] = useState(2)
   const [area, setArea] = useState<AreaId>('indoor')
   const [date, setDate] = useState(defaultDate)
+  const [serviceTab, setServiceTab] = useState<ServiceId>('dinner')
   const [time, setTime] = useState('')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
@@ -87,6 +125,10 @@ export default function Reservation() {
   const [occasion, setOccasion] = useState(occasions[0])
   const [note, setNote] = useState('')
   const [experience, setExperience] = useState<string | undefined>()
+
+  // Compact optional accordions (collapsed by default to cut form height by ~45%)
+  const [preorderOpen, setPreorderOpen] = useState(false)
+  const [extraOpen, setExtraOpen] = useState(false)
 
   // Optional dish pre-order state
   const [preorderMap, setPreorderMap] = useState<Record<string, number>>({})
@@ -101,6 +143,19 @@ export default function Reservation() {
   const areaInfo = areas.find((a) => a.id === area)!
   const slots = useMemo(() => getSlots(date, area, guests), [date, area, guests, version])
   const slotMap = new Map(slots.map((s) => [s.time, s]))
+  const currentService = SERVICES.find((s) => s.id === serviceTab) ?? SERVICES[1]
+
+  const serviceOpenCounts = useMemo(() => {
+    const out: Record<ServiceId, number> = { lunch: 0, dinner: 0 }
+    for (const s of SERVICES) {
+      out[s.id] = s.times.filter((tm) => {
+        const st = slotMap.get(tm)?.status
+        return st === 'open' || st === 'few'
+      }).length
+    }
+    return out
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slots])
 
   const preorders: PreorderItem[] = useMemo(
     () =>
@@ -116,6 +171,7 @@ export default function Reservation() {
 
   const preorderCount = useMemo(() => preorders.reduce((s, p) => s + p.qty, 0), [preorders])
   const preorderTotal = useMemo(() => preorders.reduce((s, p) => s + p.price * p.qty, 0), [preorders])
+  const hasExtraDetails = occasion !== occasions[0] || Boolean(email.trim() || note.trim())
 
   const visiblePreorderDishes = useMemo(
     () =>
@@ -154,11 +210,18 @@ export default function Reservation() {
       setBooking(null)
       if (d.area) setArea(d.area)
       if (d.guests) setGuests(d.guests)
-      if (d.experience) setExperience(d.experience)
+      if (d.experience) {
+        setExperience(d.experience)
+        setServiceTab('dinner')
+      }
       if (d.dishId) {
         setPreorderMap((prev) => ({ ...prev, [d.dishId!]: Math.min(12, (prev[d.dishId!] ?? 0) + 1) }))
+        setPreorderOpen(true)
       }
-      if (d.note) setNote((n) => (n.includes(d.note!) ? n : [n, d.note].filter(Boolean).join('\n')))
+      if (d.note) {
+        setNote((n) => (n.includes(d.note!) ? n : [n, d.note].filter(Boolean).join('\n')))
+        setExtraOpen(true)
+      }
     }
     window.addEventListener(EVT_PREFILL_RESERVATION, onPrefill)
     return () => window.removeEventListener(EVT_PREFILL_RESERVATION, onPrefill)
@@ -171,9 +234,9 @@ export default function Reservation() {
       const mm = gsap.matchMedia()
       mm.add(MQ.motion, () => {
         gsap.from(q('.reservation-form'), {
-          y: 60,
+          y: 50,
           autoAlpha: 0,
-          duration: 1.05,
+          duration: 1.0,
           ease: 'expo.out',
           scrollTrigger: { trigger: root.current, start: 'top 78%', once: true },
         })
@@ -187,29 +250,31 @@ export default function Reservation() {
     { scope: root },
   )
 
-  // Slots re-appear smoothly when day / area / party size changes
+  // Slots re-appear smoothly when day / area / party size / service tab changes
   useGSAP(
     () => {
       if (prefersReducedMotion() || booking) return
+      const slotEls = root.current?.querySelectorAll('.slot')
+      if (!slotEls?.length) return
       gsap.fromTo(
-        root.current!.querySelectorAll('.slot'),
-        { autoAlpha: 0, y: 8 },
-        { autoAlpha: 1, y: 0, duration: 0.32, stagger: 0.018, ease: 'power2.out', overwrite: true, clearProps: 'opacity,visibility,transform' },
+        slotEls,
+        { autoAlpha: 0, y: 6 },
+        { autoAlpha: 1, y: 0, duration: 0.26, stagger: 0.016, ease: 'power2.out', overwrite: true, clearProps: 'opacity,visibility,transform' },
       )
     },
-    { scope: root, dependencies: [date, area, guests] },
+    { scope: root, dependencies: [date, area, guests, serviceTab] },
   )
 
   // Pre-order dish cards micro-entrance when switching category / expanding
   useGSAP(
     () => {
-      if (prefersReducedMotion() || booking) return
+      if (prefersReducedMotion() || booking || !preorderOpen) return
       const items = root.current?.querySelectorAll('.preorder-card')
       if (!items?.length) return
       gsap.fromTo(
         items,
-        { autoAlpha: 0, y: 10 },
-        { autoAlpha: 1, y: 0, duration: 0.3, stagger: 0.025, ease: 'power2.out', overwrite: true, clearProps: 'transform' },
+        { autoAlpha: 0, y: 8 },
+        { autoAlpha: 1, y: 0, duration: 0.28, stagger: 0.02, ease: 'power2.out', overwrite: true, clearProps: 'transform' },
       )
     },
     { scope: root, dependencies: [menuExpanded, preorderCat] },
@@ -230,17 +295,17 @@ export default function Reservation() {
   )
 
   const scrollDates = (dir: -1 | 1) => {
-    dateStripRef.current?.scrollBy({ left: dir * 270, behavior: 'smooth' })
+    dateStripRef.current?.scrollBy({ left: dir * 260, behavior: 'smooth' })
   }
 
   const validate = (): Errors => {
     const e: Errors = {}
-    if (name.trim().length < 2) e.name = 'Bạn cho lễ tân xin họ tên nhé.'
-    if (!validPhone(normalizePhone(phone))) e.phone = 'Số điện thoại chưa đúng (VD: 0909 486 120).'
-    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) e.email = 'Email chưa đúng định dạng.'
-    if (!time) e.time = 'Chọn một khung giờ còn bàn.'
+    if (name.trim().length < 2) e.name = 'Quý khách vui lòng cho biết họ tên để lễ tân tiện xưng hô.'
+    if (!validPhone(normalizePhone(phone))) e.phone = 'Số điện thoại chưa đúng định dạng (ví dụ: 0909 486 120).'
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) e.email = 'Địa chỉ email chưa đúng định dạng.'
+    if (!time) e.time = 'Quý khách vui lòng chọn một khung giờ còn bàn.'
     if (guests < areaInfo.minGuests || guests > areaInfo.maxGuests)
-      e.guests = `${areaInfo.label} nhận từ ${areaInfo.minGuests} đến ${areaInfo.maxGuests} khách.`
+      e.guests = `${areaInfo.label} phục vụ từ ${areaInfo.minGuests} đến ${areaInfo.maxGuests} khách.`
     return e
   }
 
@@ -248,6 +313,7 @@ export default function Reservation() {
     ev.preventDefault()
     const e = validate()
     setErrors(e)
+    if (e.email) setExtraOpen(true)
     if (Object.keys(e).length) {
       const first = root.current?.querySelector<HTMLElement>('[aria-invalid="true"], .slots-error')
       first?.focus?.()
@@ -308,6 +374,7 @@ export default function Reservation() {
     setNote('')
     setExperience(undefined)
     setPreorderMap({})
+    setPreorderOpen(false)
     if (!keepContact) {
       setName('')
       setPhone('')
@@ -330,7 +397,7 @@ export default function Reservation() {
 
   return (
     <section ref={root} id="reservation" className="reservation section" aria-labelledby="reservation-title">
-      <div className="reservation-bg has-bg-image" style={{ backgroundImage: "url('images/reservation-bg.webp')" }} aria-hidden="true" />
+      <div className="reservation-bg has-bg-image" style={{ backgroundImage: "url('images/reservation-bg.webp?v=4')" }} aria-hidden="true" />
       <div className="container">
         <div className="reservation-form">
           <div className="form-left">
@@ -340,13 +407,13 @@ export default function Reservation() {
                   <circle cx="12" cy="12" r="11" opacity="0.35" />
                   <path d="m7 12.5 3.2 3.2L17 9" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-                <p className="section-subtitle left">Đã nhận yêu cầu</p>
+                <p className="section-subtitle left">Đã nhận thông tin đặt bàn</p>
                 <h2 id="reservation-title" className="headline-2">
-                  Cảm ơn {booking.name.split(' ').slice(-1)[0]}, chúng tôi sẽ gọi lại.
+                  Cảm ơn {booking.name.split(' ').slice(-1)[0]}, Grilli hẹn đón bạn tối nay.
                 </h2>
                 <p className="section-text">
-                  Lễ tân sẽ gọi số <strong className="gold">{booking.phone}</strong> trong khoảng 15 phút (8:00 – 22:00) để xác nhận bàn.
-                  Yêu cầu gửi ngoài giờ sẽ được gọi lại lúc 8:00 sáng hôm sau.
+                  Lễ tân sẽ gọi tới số <strong className="gold">{booking.phone}</strong> trong khoảng 15 phút (khung giờ 09:30 – 22:00) để xác nhận bàn.
+                  Các yêu cầu gửi sau 22:00 sẽ được liên hệ lại vào sáng hôm sau.
                 </p>
 
                 <dl className="confirm-list">
@@ -368,13 +435,13 @@ export default function Reservation() {
                   </div>
                   {booking.experience && (
                     <div className="confirm-row">
-                      <dt>Trải nghiệm</dt>
+                      <dt>Khu vực ưu tiên</dt>
                       <dd>{booking.experience}</dd>
                     </div>
                   )}
                   {booking.preorders && booking.preorders.length > 0 && (
                     <div className="confirm-row confirm-row-dishes">
-                      <dt>Món giữ trước</dt>
+                      <dt>Món đặt trước</dt>
                       <dd>
                         <ul className="confirm-dishes">
                           {booking.preorders.map((p) => (
@@ -416,34 +483,31 @@ export default function Reservation() {
             ) : (
               <form onSubmit={submit} noValidate aria-labelledby="reservation-title">
                 <div className="form-head text-center">
-                  <p className="section-subtitle">Giữ chỗ trước</p>
+                  <p className="section-subtitle">Đặt bàn trực tuyến</p>
                   <h2 id="reservation-title" className="headline-1">
-                    Đặt bàn
+                    Đặt bàn tại Grilli
                   </h2>
                   <p className="form-text">
-                    Đặt trước ít nhất 2 giờ. Nhóm trên 12 khách vui lòng gọi{' '}
-                    <a href={site.hotlineHref} className="link">
-                      {site.hotline}
-                    </a>
-                    .
+                    Vui lòng đặt trước giờ dùng bữa ít nhất 2 tiếng để bếp và lễ tân chuẩn bị chu đáo.
                   </p>
                 </div>
 
                 {experience && (
                   <div className="prefill-chip">
                     <span>
-                      Trải nghiệm đã chọn: <strong>{experience}</strong>
+                      Khu vực đã chọn: <strong>{experience}</strong>
                     </span>
-                    <button type="button" aria-label="Bỏ trải nghiệm" onClick={() => setExperience(undefined)}>
+                    <button type="button" aria-label="Bỏ chọn khu vực" onClick={() => setExperience(undefined)}>
                       <IconClose size={16} />
                     </button>
                   </div>
                 )}
 
+                {/* Guests & Seating Area */}
                 <div className="field-row">
                   <div className="field">
                     <span className="field-label" id="guests-label">
-                      <span className="step-tag">01</span> Số khách
+                      Số khách
                     </span>
                     <div className="stepper" role="group" aria-labelledby="guests-label" aria-describedby={errorId('guests')}>
                       <button type="button" onClick={() => setGuests((g) => Math.max(areaInfo.minGuests, g - 1))} aria-label="Bớt một khách">
@@ -465,7 +529,7 @@ export default function Reservation() {
                     <legend className="field-label">Khu vực ngồi</legend>
                     <div className="area-options">
                       {areas.map((a) => (
-                        <label key={a.id} className={`area-option ${area === a.id ? 'is-active' : ''}`}>
+                        <label key={a.id} className={`area-option ${area === a.id ? 'is-active' : ''}`} title={a.note}>
                           <input type="radio" name="area" value={a.id} checked={area === a.id} onChange={() => setArea(a.id)} className="sr-only" />
                           <span className="area-name">{a.label}</span>
                           <span className="area-note">{a.note}</span>
@@ -475,14 +539,15 @@ export default function Reservation() {
                   </fieldset>
                 </div>
 
-                <fieldset className="field">
+                {/* Date Strip + Service-Tabbed Time Slots */}
+                <fieldset className="field field-compact">
                   <div className="field-head-row">
                     <legend className="field-label mb-0">
-                      <span className="step-tag">02</span> Ngày dùng bữa
+                      Ngày & giờ hẹn · <span className="gold">{formatDateLong(date)}</span>
                     </legend>
                     <div className="date-nav-btns" aria-hidden="true">
                       {todayClosed && date === toISODate(days[1]) && (
-                        <span className="date-auto-note">Ca tối nay đã khép · đang chọn ngày mai</span>
+                        <span className="date-auto-note">Ca tối nay đã khép, đang hiển thị lịch ngày mai</span>
                       )}
                       <button type="button" className="date-arrow" onClick={() => scrollDates(-1)} tabIndex={-1} title="Lùi ngày">
                         ‹
@@ -501,7 +566,7 @@ export default function Reservation() {
                       const isPastDay = load.total === 0
                       const isFullDay = !isPastDay && load.open === 0
                       const isWarn = !isPastDay && !isFullDay && (ratio < 0.4 || (iso === minDate && load.open <= 2))
-                      const hint = isPastDay
+                      const statusBadge = isPastDay
                         ? 'Hết giờ'
                         : isFullDay
                           ? 'Kín bàn'
@@ -509,7 +574,8 @@ export default function Reservation() {
                             ? `Còn ${load.open} giờ`
                             : ratio < 0.4
                               ? 'Sắp kín'
-                              : 'Còn bàn'
+                              : ''
+                      const a11yHint = statusBadge || 'Còn bàn'
                       return (
                         <button
                           type="button"
@@ -517,18 +583,18 @@ export default function Reservation() {
                           className={`date-chip ${date === iso ? 'is-active' : ''} ${isFullDay ? 'is-full' : ''} ${isPastDay ? 'is-past' : ''}`}
                           onClick={() => setDate(iso)}
                           aria-pressed={date === iso}
-                          aria-label={`${formatDateLong(iso)}, ${hint}`}
+                          aria-label={`${formatDateLong(iso)}, ${a11yHint}`}
                         >
                           <span className="wd">{iso === minDate ? 'Hôm nay' : weekdayShort[d.getDay()]}</span>
                           <span className="dm">
                             {d.getDate()}/{d.getMonth() + 1}
                           </span>
-                          <span className={`hint ${isWarn ? 'warn' : ''}`}>{hint}</span>
+                          {statusBadge && <span className={`hint ${isWarn ? 'warn' : ''}`}>{statusBadge}</span>}
                         </button>
                       )
                     })}
                     <label className={`date-chip date-other ${!dateInStrip ? 'is-active' : ''}`}>
-                      <IconCalendar size={18} />
+                      <IconCalendar size={16} />
                       <span className="wd">{dateInStrip ? 'Ngày khác' : formatDateLong(date).split(', ')[1]}</span>
                       <input
                         type="date"
@@ -540,57 +606,71 @@ export default function Reservation() {
                       />
                     </label>
                   </div>
-                </fieldset>
 
-                <fieldset className="field" aria-describedby={errorId('time')}>
-                  <legend className="field-label">
-                    Khung giờ · <span className="gold">{formatDateLong(date)}</span>
-                  </legend>
-                  {SERVICES.map((s) => (
-                    <div className="slot-group" key={s.id}>
-                      <p className="slot-group-label">{s.label}</p>
-                      <div className="slots">
-                        {s.times.map((tm) => {
-                          const info = slotMap.get(tm)!
-                          const disabled = info.status === 'full' || info.status === 'past'
-                          const label =
-                            info.status === 'past'
-                              ? 'Đã qua'
-                              : info.status === 'full'
-                                ? 'Hết chỗ'
-                                : info.status === 'few'
-                                  ? area === 'private'
-                                    ? 'Còn phòng'
-                                    : `Còn ${info.remaining} bàn`
-                                  : area === 'private'
-                                    ? 'Còn phòng'
-                                    : 'Còn bàn'
-                          return (
-                            <button
-                              type="button"
-                              key={tm}
-                              className={`slot is-${info.status} ${time === tm ? 'is-selected' : ''}`}
-                              disabled={disabled}
-                              aria-pressed={time === tm}
-                              aria-label={`${tm}, ${label}`}
-                              onClick={() => {
-                                setTime(tm)
-                                setErrors((er) => ({ ...er, time: undefined }))
-                              }}
-                            >
-                              <span className="slot-time">{tm}</span>
-                              <span className="slot-state">{label}</span>
-                            </button>
-                          )
-                        })}
-                      </div>
+                  {/* Service Switcher (Dinner default / Lunch tab) + Legend */}
+                  <div className="service-bar" aria-describedby={errorId('time')}>
+                    <div className="service-tabs" role="tablist" aria-label="Ca phục vụ">
+                      {SERVICES.slice()
+                        .reverse()
+                        .map((s) => (
+                          <button
+                            type="button"
+                            key={s.id}
+                            role="tab"
+                            aria-selected={serviceTab === s.id}
+                            className={`service-tab ${serviceTab === s.id ? 'is-active' : ''}`}
+                            onClick={() => setServiceTab(s.id)}
+                          >
+                            <span>{s.label}</span>
+                            <span className="service-tab-count">
+                              {serviceOpenCounts[s.id] > 0 ? `Còn ${serviceOpenCounts[s.id]} khung giờ` : 'Đã khép ca'}
+                            </span>
+                          </button>
+                        ))}
                     </div>
-                  ))}
-                  <ul className="slot-legend" aria-hidden="true">
-                    <li className="is-open">Còn bàn</li>
-                    <li className="is-few">Sắp kín</li>
-                    <li className="is-full">Hết chỗ</li>
-                  </ul>
+
+                    <p className="slot-scarcity-hint" aria-hidden="true">
+                      <span className="scarcity-dot" /> Sắp kín bàn
+                    </p>
+                  </div>
+
+                  <div className="slots slots-compact" role="group" aria-label={`Khung giờ ${currentService.label}`}>
+                    {currentService.times.map((tm) => {
+                      const info = slotMap.get(tm)!
+                      const disabled = info.status === 'full' || info.status === 'past'
+                      const label =
+                        info.status === 'past'
+                          ? 'Đã qua'
+                          : info.status === 'full'
+                            ? 'Hết chỗ'
+                            : info.status === 'few'
+                              ? area === 'private'
+                                ? 'Còn phòng'
+                                : `Còn ${info.remaining} bàn`
+                              : area === 'private'
+                                ? 'Còn phòng'
+                                : 'Còn bàn'
+                      return (
+                        <button
+                          type="button"
+                          key={tm}
+                          className={`slot is-${info.status} ${time === tm ? 'is-selected' : ''}`}
+                          disabled={disabled}
+                          aria-pressed={time === tm}
+                          aria-label={`${tm}, ${label}`}
+                          title={`${tm} · ${label}`}
+                          onClick={() => {
+                            setTime(tm)
+                            setErrors((er) => ({ ...er, time: undefined }))
+                          }}
+                        >
+                          {info.status === 'few' && <span className="slot-dot" aria-hidden="true" />}
+                          <span className="slot-time">{tm}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+
                   {errors.time && (
                     <p className="field-error slots-error" id="err-time" tabIndex={-1}>
                       {errors.time}
@@ -598,110 +678,128 @@ export default function Reservation() {
                   )}
                 </fieldset>
 
-                {/* Optional Pre-Order Dish Tray: keeps limited daily items & slow-grilled cuts ready */}
-                <div className="preorder-box">
-                  <div className="preorder-head">
-                    <div>
-                      <span className="field-label mb-0">
-                        <span className="step-tag">03</span> Chọn món chuẩn bị trước{' '}
-                        <span className="muted">(không bắt buộc)</span>
+                {/* OPTIONAL ACCORDION A: Pre-order Dish Tray */}
+                <div className={`accordion-block ${preorderOpen ? 'is-open' : ''}`}>
+                  <button
+                    type="button"
+                    className="accordion-trigger"
+                    aria-expanded={preorderOpen}
+                    aria-controls="preorder-panel"
+                    onClick={() => setPreorderOpen((v) => !v)}
+                  >
+                    <span className="accordion-title">
+                      <span className="accordion-chevron" aria-hidden="true">
+                        <IconChevron dir="down" size={14} />
                       </span>
-                      <p className="preorder-sub">
-                        Giữ trước các món làm mẻ nhỏ dễ hết sớm hoặc nướng lâu trên than — thanh toán trực tiếp tại bàn.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className="preorder-toggle"
-                      onClick={() => setMenuExpanded((v) => !v)}
-                      aria-expanded={menuExpanded}
-                    >
-                      {menuExpanded ? 'Thu gọn về 4 món gợi ý' : 'Xem toàn bộ thực đơn (20 món)'}
-                    </button>
-                  </div>
+                      <span>Đặt món trước</span>
+                      <span className="muted">(tùy chọn)</span>
+                    </span>
+                    {preorderCount > 0 ? (
+                      <span className="accordion-pill">
+                        Đã chọn {preorderCount} món · {formatPrice(preorderTotal)}
+                      </span>
+                    ) : (
+                      <span className="accordion-hint">Chuẩn bị sẵn theo giờ hẹn</span>
+                    )}
+                  </button>
 
-                  {menuExpanded && (
-                    <div className="preorder-cats" role="tablist" aria-label="Nhóm món đặt trước">
-                      {categories
-                        .filter((c) => c.id !== 'all')
-                        .map((c) => (
-                          <button
-                            type="button"
-                            key={c.id}
-                            role="tab"
-                            aria-selected={preorderCat === c.id}
-                            className={`preorder-cat ${preorderCat === c.id ? 'is-active' : ''}`}
-                            onClick={() => setPreorderCat(c.id as MenuCategory)}
-                          >
-                            {c.label}
-                          </button>
-                        ))}
-                    </div>
-                  )}
+                  <GsAccordion open={preorderOpen} id="preorder-panel">
+                    <div className="preorder-box">
+                      <div className="preorder-head">
+                        <p className="preorder-sub">
+                          Dành cho món nướng cần canh lửa lâu hoặc tráng miệng làm giới hạn mỗi ngày.
+                        </p>
+                        <button
+                          type="button"
+                          className="preorder-toggle"
+                          onClick={() => setMenuExpanded((v) => !v)}
+                          aria-expanded={menuExpanded}
+                        >
+                          {menuExpanded ? 'Thu gọn món gợi ý' : 'Xem thực đơn đầy đủ'}
+                        </button>
+                      </div>
 
-                  <div className="preorder-grid">
-                    {visiblePreorderDishes.map((dish) => {
-                      const qty = preorderMap[dish.id] ?? 0
-                      return (
-                        <div key={dish.id} className={`preorder-card ${qty > 0 ? 'is-picked' : ''}`}>
-                          <img src={dish.image} width="64" height="64" loading="lazy" alt={dish.name} className="preorder-thumb" />
-                          <div className="preorder-info">
-                            <p className="preorder-name">{dish.name}</p>
-                            <span className="preorder-price">{formatPrice(dish.price)}</span>
-                          </div>
-                          {qty === 0 ? (
-                            <button
-                              type="button"
-                              className="preorder-add"
-                              onClick={() => adjustDish(dish.id, 1)}
-                              aria-label={`Giữ trước món ${dish.name}`}
-                            >
-                              + Giữ
-                            </button>
-                          ) : (
-                            <div className="preorder-qty" role="group" aria-label={`Số phần ${dish.name}`}>
-                              <button type="button" onClick={() => adjustDish(dish.id, -1)} aria-label="Bớt một phần">
-                                −
+                      {menuExpanded && (
+                        <div className="preorder-cats" role="tablist" aria-label="Nhóm món đặt trước">
+                          {categories
+                            .filter((c) => c.id !== 'all')
+                            .map((c) => (
+                              <button
+                                type="button"
+                                key={c.id}
+                                role="tab"
+                                aria-selected={preorderCat === c.id}
+                                className={`preorder-cat ${preorderCat === c.id ? 'is-active' : ''}`}
+                                onClick={() => setPreorderCat(c.id as MenuCategory)}
+                              >
+                                {c.label}
                               </button>
-                              <span>{qty}</span>
-                              <button type="button" onClick={() => adjustDish(dish.id, 1)} aria-label="Thêm một phần">
-                                +
-                              </button>
-                            </div>
-                          )}
+                            ))}
                         </div>
-                      )
-                    })}
-                  </div>
+                      )}
 
-                  {preorders.length > 0 && (
-                    <div className="preorder-summary">
-                      <div className="preorder-chips">
-                        {preorders.map((p) => (
-                          <span key={p.id} className="preorder-chip">
-                            {p.name} <strong>×{p.qty}</strong>
-                            <button type="button" onClick={() => adjustDish(p.id, -p.qty)} aria-label={`Bỏ ${p.name}`}>
-                              ×
-                            </button>
-                          </span>
-                        ))}
+                      <div className="preorder-grid">
+                        {visiblePreorderDishes.map((dish) => {
+                          const qty = preorderMap[dish.id] ?? 0
+                          return (
+                            <div key={dish.id} className={`preorder-card ${qty > 0 ? 'is-picked' : ''}`}>
+                              <img src={dish.image} width="64" height="64" loading="lazy" alt={dish.name} className="preorder-thumb" />
+                              <div className="preorder-info">
+                                <p className="preorder-name">{dish.name}</p>
+                                <span className="preorder-price">{formatPrice(dish.price)}</span>
+                              </div>
+                              {qty === 0 ? (
+                                <button
+                                  type="button"
+                                  className="preorder-add"
+                                  onClick={() => adjustDish(dish.id, 1)}
+                                  aria-label={`Chọn trước món ${dish.name}`}
+                                >
+                                  + Chọn
+                                </button>
+                              ) : (
+                                <div className="preorder-qty" role="group" aria-label={`Số phần ${dish.name}`}>
+                                  <button type="button" onClick={() => adjustDish(dish.id, -1)} aria-label="Bớt một phần">
+                                    −
+                                  </button>
+                                  <span>{qty}</span>
+                                  <button type="button" onClick={() => adjustDish(dish.id, 1)} aria-label="Thêm một phần">
+                                    +
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )
+                        })}
                       </div>
-                      <div className="preorder-total">
-                        <span>Đã giữ {preorderCount} phần · Tạm tính:</span>
-                        <strong>{formatPriceFull(preorderTotal)}</strong>
-                      </div>
+
+                      {preorders.length > 0 && (
+                        <div className="preorder-summary">
+                          <div className="preorder-chips">
+                            {preorders.map((p) => (
+                              <span key={p.id} className="preorder-chip">
+                                {p.name} <strong>×{p.qty}</strong>
+                                <button type="button" onClick={() => adjustDish(p.id, -p.qty)} aria-label={`Bỏ ${p.name}`}>
+                                  ×
+                                </button>
+                              </span>
+                            ))}
+                          </div>
+                          <div className="preorder-total">
+                            <span>Tạm tính món đặt trước:</span>
+                            <strong>{formatPriceFull(preorderTotal)}</strong>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  )}
+                  </GsAccordion>
                 </div>
 
-                <div className="field-section-title">
-                  <span className="step-tag">04</span> Thông tin liên hệ xác nhận
-                </div>
-
-                <div className="input-grid">
+                {/* Primary Contact Info (2 crisp columns) + Optional Extra Details Accordion */}
+                <div className="input-grid input-grid-compact">
                   <div className="field">
                     <label className="field-label" htmlFor="r-name">
-                      Họ tên
+                      Họ và tên
                     </label>
                     <input
                       id="r-name"
@@ -711,7 +809,7 @@ export default function Reservation() {
                       onChange={(e) => setName(e.target.value)}
                       aria-invalid={!!errors.name}
                       aria-describedby={errorId('name')}
-                      placeholder="Nguyễn Văn A"
+                      placeholder="Nhập họ tên người đặt"
                     />
                     {errors.name && (
                       <p className="field-error" id="err-name">
@@ -733,7 +831,7 @@ export default function Reservation() {
                       onChange={(e) => setPhone(e.target.value)}
                       aria-invalid={!!errors.phone}
                       aria-describedby={errorId('phone')}
-                      placeholder="0909 486 120"
+                      placeholder="Số điện thoại nhận xác nhận"
                     />
                     {errors.phone && (
                       <p className="field-error" id="err-phone">
@@ -741,61 +839,90 @@ export default function Reservation() {
                       </p>
                     )}
                   </div>
-                  <div className="field">
-                    <label className="field-label" htmlFor="r-email">
-                      Email <span className="muted">(không bắt buộc)</span>
-                    </label>
-                    <input
-                      id="r-email"
-                      className="input-field"
-                      type="email"
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      aria-invalid={!!errors.email}
-                      aria-describedby={errorId('email')}
-                      placeholder="ban@email.com"
-                    />
-                    {errors.email && (
-                      <p className="field-error" id="err-email">
-                        {errors.email}
-                      </p>
+                </div>
+
+                {/* OPTIONAL ACCORDION B: Occasion, Email & Kitchen Notes */}
+                <div className={`accordion-block accordion-notes ${extraOpen ? 'is-open' : ''}`}>
+                  <button
+                    type="button"
+                    className="accordion-trigger"
+                    aria-expanded={extraOpen}
+                    aria-controls="extra-notes-panel"
+                    onClick={() => setExtraOpen((v) => !v)}
+                  >
+                    <span className="accordion-title">
+                      <span className="accordion-chevron" aria-hidden="true">
+                        <IconChevron dir="down" size={14} />
+                      </span>
+                      <span>Ghi chú dịp đặc biệt & yêu cầu riêng</span>
+                      <span className="muted">(tùy chọn)</span>
+                    </span>
+                    {hasExtraDetails && (
+                      <span className="accordion-pill">
+                        {occasion !== occasions[0] ? occasion : 'Đã thêm ghi chú'}
+                      </span>
                     )}
-                  </div>
-                  <div className="field">
-                    <label className="field-label" htmlFor="r-occasion">
-                      Dịp đặc biệt
-                    </label>
-                    <select id="r-occasion" className="input-field" value={occasion} onChange={(e) => setOccasion(e.target.value)}>
-                      {occasions.map((o) => (
-                        <option key={o}>{o}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="field field-wide">
-                    <label className="field-label" htmlFor="r-note">
-                      Ghi chú cho bếp & lễ tân
-                    </label>
-                    <textarea
-                      id="r-note"
-                      className="input-field"
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                      placeholder="Độ chín bò yêu thích, dị ứng thực phẩm, ghế trẻ em, nến sinh nhật…"
-                    />
-                  </div>
+                  </button>
+
+                  <GsAccordion open={extraOpen} id="extra-notes-panel">
+                    <div className="input-grid extra-fields-box">
+                      <div className="field">
+                        <label className="field-label" htmlFor="r-occasion">
+                          Dịp dùng bữa
+                        </label>
+                        <select id="r-occasion" className="input-field" value={occasion} onChange={(e) => setOccasion(e.target.value)}>
+                          {occasions.map((o) => (
+                            <option key={o}>{o}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="field">
+                        <label className="field-label" htmlFor="r-email">
+                          Email nhận lịch hẹn <span className="muted">(tùy chọn)</span>
+                        </label>
+                        <input
+                          id="r-email"
+                          className="input-field"
+                          type="email"
+                          autoComplete="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          aria-invalid={!!errors.email}
+                          aria-describedby={errorId('email')}
+                          placeholder="email@domain.com"
+                        />
+                        {errors.email && (
+                          <p className="field-error" id="err-email">
+                            {errors.email}
+                          </p>
+                        )}
+                      </div>
+                      <div className="field field-wide mb-0">
+                        <label className="field-label" htmlFor="r-note">
+                          Lưu ý cho bếp & lễ tân
+                        </label>
+                        <textarea
+                          id="r-note"
+                          className="input-field input-textarea-compact"
+                          value={note}
+                          onChange={(e) => setNote(e.target.value)}
+                          placeholder="Ví dụ: Bò chín vừa, ít muối, dị ứng hải sản, cần ghế trẻ em…"
+                        />
+                      </div>
+                    </div>
+                  </GsAccordion>
                 </div>
 
                 <div className="form-submit">
                   <Button variant="secondary" type="submit" block disabled={sending}>
                     {sending
-                      ? 'Đang gửi yêu cầu…'
+                      ? 'Đang gửi thông tin…'
                       : preorderCount > 0
-                        ? `Gửi đặt bàn & giữ trước ${preorderCount} phần`
-                        : 'Gửi yêu cầu đặt bàn'}
+                        ? `Xác nhận đặt bàn & ${preorderCount} món`
+                        : 'Xác nhận đặt bàn'}
                   </Button>
                   <p className="form-fineprint">
-                    Chưa cần đặt cọc. Bàn được giữ 15 phút sau giờ hẹn. Lễ tân gọi xác nhận trong khoảng 15 phút.
+                    Lễ tân sẽ gọi xác nhận qua điện thoại trong vòng 15 phút (09:30 – 22:00).
                   </p>
                 </div>
               </form>
@@ -805,27 +932,33 @@ export default function Reservation() {
           <aside className="form-right has-bg-image" style={{ backgroundImage: "url('images/grilli/form-pattern.png')" }}>
             <div className="form-right-sticky">
               <div className="live-ticket">
-                <p className="contact-label text-center">Phiếu đặt bàn của bạn</p>
+                <p className="contact-label text-center">Thông tin đặt bàn</p>
                 <ul className="ticket-rows">
                   <li>
-                    <span>Bàn & khu vực</span>
+                    <span>Khu vực</span>
                     <strong>
                       {guests} khách · {areaInfo.label}
                     </strong>
                   </li>
                   <li>
-                    <span>Ngày dùng bữa</span>
+                    <span>Ngày hẹn</span>
                     <strong>{formatDateLong(date)}</strong>
                   </li>
                   <li>
-                    <span>Khung giờ</span>
+                    <span>Giờ đón khách</span>
                     <strong className={time ? 'gold' : 'muted'}>{time || 'Chưa chọn giờ'}</strong>
                   </li>
+                  {experience && (
+                    <li>
+                      <span>Ưu tiên</span>
+                      <strong className="gold">{experience}</strong>
+                    </li>
+                  )}
                   {preorderCount > 0 && (
                     <li>
-                      <span>Món giữ trước</span>
+                      <span>Món đặt trước</span>
                       <strong className="gold">
-                        {preorderCount} phần ({formatPrice(preorderTotal)})
+                        {preorderCount} món ({formatPrice(preorderTotal)})
                       </strong>
                     </li>
                   )}
@@ -834,26 +967,32 @@ export default function Reservation() {
 
               <div className="separator" />
 
-              <div className="text-center">
-                <p className="contact-label">Cần xếp bàn gấp</p>
+              <div className="text-center ticket-hotline-box">
+                <p className="contact-label">Hotline đặt bàn</p>
                 <a href={site.phoneHref} className="body-1 contact-number hover-underline">
                   <IconPhone size={18} /> {site.phone}
                 </a>
-                <div className="separator" />
-                <p className="contact-label">Địa chỉ</p>
-                <address className="body-4">{site.addressFull}</address>
-                <div className="separator" />
-                {site.hours.map((h) => (
-                  <div key={h.label} className="hours-row">
-                    <p className="contact-label">{h.label}</p>
-                    <p className="body-4">{h.value}</p>
-                  </div>
-                ))}
-                <div className="separator" />
-                <p className="body-4 muted">
-                  <IconCheck size={14} style={{ display: 'inline', verticalAlign: '-2px' }} /> Bãi đậu ô tô & xe máy miễn phí
+                <p className="body-4 muted ticket-subphone">
+                  Đoàn trên 12 khách / phòng riêng:{' '}
+                  <a href={site.hotlineHref} className="gold-inline-link">
+                    {site.hotline}
+                  </a>
                 </p>
               </div>
+
+              <div className="separator" />
+
+              <ul className="ticket-perks">
+                <li>
+                  <IconCheck size={14} /> <span>Không cần đặt cọc trước</span>
+                </li>
+                <li>
+                  <IconCheck size={14} /> <span>Giữ bàn tối đa 15 phút so với giờ hẹn</span>
+                </li>
+                <li>
+                  <IconCheck size={14} /> <span>Có bãi đỗ ô tô và xe máy miễn phí</span>
+                </li>
+              </ul>
             </div>
           </aside>
         </div>

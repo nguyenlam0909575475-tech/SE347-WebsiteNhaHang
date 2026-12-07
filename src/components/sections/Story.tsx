@@ -311,15 +311,9 @@ export default function Story() {
         </ul>
       </div>
 
-      <img
-        src="images/grilli/shape-3.png"
-        width="615"
-        height="1009"
-        loading="lazy"
-        alt=""
-        className="shape shape-story"
-        aria-hidden="true"
-      />
+      <div className="shape-wrap shape-story" aria-hidden="true">
+        <img src="images/grilli/shape-3.png" width="197" height="194" loading="lazy" alt="" className="shape-photo move-anim" />
+      </div>
     </section>
   )
 }

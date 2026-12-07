@@ -84,28 +84,39 @@
     top: 0;
     left: 0;
     width: 100%;
-    padding-block: 10px;
+    padding-block: 8px;
     border-block-end: 1px solid var(--white-alpha-20);
     z-index: 30;
-    color: var(--white);
+    color: hsla(0, 0%, 100%, 0.92);
   }
 
   .topbar .container {
     display: flex;
     align-items: center;
     max-width: unset;
-    padding-inline: 40px;
+    padding-inline: 36px;
   }
 
   .topbar-item {
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: var(--fontSize-label-1);
+    gap: 7px;
+    font-size: 1.26rem;
+    letter-spacing: 0.015em;
+    line-height: 1.35;
   }
 
-  .topbar-item svg { color: var(--gold-crayola); }
-  .topbar .separator { margin-inline: 20px; }
+  .topbar-item svg {
+    width: 14px;
+    height: 14px;
+    color: var(--gold-crayola);
+    flex-shrink: 0;
+  }
+  .topbar .separator {
+    width: 6px;
+    height: 6px;
+    margin-inline: 16px;
+  }
   .topbar-item.item-2 { margin-inline-end: auto; }
   .topbar-item.link { transition: color var(--transition-1); }
   .topbar-item.link:is(:hover, :focus-visible) { color: var(--gold-crayola); }
@@ -175,7 +186,7 @@
 .nav-open-btn .line-3 { animation-delay: 300ms; }
 
 @media (min-width: 1200px) {
-  .header { top: 47px; padding-block: 30px; }
+  .header { top: 36px; padding-block: 26px; }
   .header.active { top: 0; }
   .header .container { padding-inline: 40px; }
   .header .logo img { width: 150px; }
@@ -191,7 +202,7 @@
   .navbar-desktop-link {
     color: var(--white);
     font-size: var(--fontSize-label-2);
-    font-weight: var(--weight-bold);
+    font-weight: var(--weight-semibold);
     text-transform: uppercase;
     letter-spacing: var(--letterSpacing-3);
     padding-block: 6px;
@@ -302,7 +313,7 @@
 }
 
 .contact-label {
-  font-weight: var(--weight-bold);
+  font-weight: var(--weight-semibold);
   font-size: var(--fontSize-label-1);
 }
 
@@ -329,18 +340,25 @@
   color: var(--gold-deep);
 }
 
-/* ============ FOOTER (Grilli) ============ */
+/* ============ FOOTER (Grilli — bright full-bleed herbs & skewers backdrop) ============ */
 .footer {
   position: relative;
   color: var(--white);
-  padding-block-end: 40px;
+  padding-block-end: 44px;
+  background-position: right center;
 }
 
 .footer::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to bottom, var(--smoky-black-2) 0%, hsla(0, 0%, 0%, 0.72) 30%, hsla(0, 0%, 0%, 0.85) 100%);
+  background: linear-gradient(
+    to bottom,
+    hsla(30, 8%, 7%, 0.52) 0%,
+    transparent 16%,
+    transparent 86%,
+    hsla(0, 0%, 0%, 0.34) 100%
+  );
   z-index: -1;
 }
 
@@ -393,6 +411,23 @@
 
 .footer-brand .contact-link:is(:hover, :focus-visible) { color: var(--gold-crayola); }
 
+.footer-phones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 10px;
+  margin-block: 6px;
+}
+
+.footer-phones .contact-link {
+  margin: 0;
+}
+
+.footer-dot {
+  color: hsla(38, 61%, 73%, 0.55);
+}
+
 .footer-brand .wrapper {
   display: flex;
   justify-content: center;
@@ -437,11 +472,12 @@
 }
 
 .footer-link {
-  color: var(--quick-silver);
-  font-weight: var(--weight-bold);
+  color: hsla(36, 14%, 86%, 1);
+  font-weight: var(--weight-semibold);
   text-transform: uppercase;
   letter-spacing: var(--letterSpacing-4);
   margin-inline: auto;
+  text-shadow: 0 2px 12px hsla(0, 0%, 0%, 0.85);
   transition: var(--transition-1);
 }
 
@@ -544,15 +580,33 @@
   line-height: 1.45;
 }
 
+@media (min-width: 575px) {
+  .footer-brand .input-wrapper {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .footer-brand .icon-wrapper {
+    flex: 1;
+    margin-block-end: 0;
+  }
+
+  .footer-brand .input-wrapper .btn {
+    width: auto;
+    flex-shrink: 0;
+    padding-inline: 28px;
+  }
+}
+
 @media (min-width: 992px) {
   .footer .grid-list {
-    grid-template-columns: 1fr 0.9fr 1fr;
+    grid-template-columns: 0.45fr 1fr 0.45fr;
     align-items: center;
   }
 
   .footer-brand {
     order: 2;
-    padding: 60px 50px;
+    padding: 76px 52px;
   }
 
   .footer-list:first-of-type { order: 1; }

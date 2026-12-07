@@ -243,7 +243,9 @@ export default function Chef() {
         </div>
       </div>
 
-      <img src="images/grilli/shape-9.png" width="351" height="462" loading="lazy" alt="" className="shape shape-chef" aria-hidden="true" />
+      <div className="shape-wrap shape-chef" aria-hidden="true">
+        <img src="images/grilli/shape-9.png" width="351" height="462" loading="lazy" alt="" className="shape-photo move-anim" />
+      </div>
     </section>
   )
 }

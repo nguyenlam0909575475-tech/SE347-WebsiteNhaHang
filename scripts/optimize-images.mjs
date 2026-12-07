@@ -35,10 +35,10 @@ function vignetteSvg(w, h, strength = 0.32) {
  * grade: { brightness, saturation, warm, vignette, cropBottom }
  */
 const jobs = [
-  // Hero (Grilli originals — already signature dark slate)
-  ['hero-1', path.join(G, 'hero-slider-1.jpg'), 1920, 78, { vignette: 0.18 }],
-  ['hero-2', path.join(G, 'hero-slider-2.jpg'), 1920, 78, { vignette: 0.18 }],
-  ['hero-3', path.join(G, 'hero-slider-3.jpg'), 1920, 78, { vignette: 0.18 }],
+  // Hero (Grilli originals — lifted cleanly so dishes glow vibrantly behind typography)
+  ['hero-1', path.join(G, 'hero-slider-1.jpg'), 1920, 82, { brightness: 1.14, saturation: 1.08 }],
+  ['hero-2', path.join(G, 'hero-slider-2.jpg'), 1920, 82, { brightness: 1.14, saturation: 1.08 }],
+  ['hero-3', path.join(G, 'hero-slider-3.jpg'), 1920, 82, { brightness: 1.14, saturation: 1.08 }],
 
   // Culinary Pillars (Grilli 3-column intro between Hero & Story)
   ['pillar-1', c('us-grill-flame'), 900, 78, { brightness: 0.96, vignette: 0.28 }],
@@ -76,34 +76,38 @@ const jobs = [
   // Chef (Roaring charcoal grill & steaks in smoky dark kitchen — matches Trần Minh Khôi's charcoal story)
   ['chef', c('px-chef-smoke'), 1100, 82, { brightness: 0.95, warm: true, vignette: 0.3 }],
 
-  // Gallery (16 distinct photos — zero duplicates across Story/Experience, cohesive evening grade)
-  ['gal-room-dark', u('1517248135467-4c7edcad34c4'), 1400, 78, { vignette: 0.25 }],
-  ['gal-room-window', c('px-din1'), 1400, 78, { cropBottom: 0.62, brightness: 0.9, warm: true, vignette: 0.36 }],
-  ['gal-room-warm', u('1555396273-367ea4eb4db5'), 1400, 78, { brightness: 0.88, warm: true, vignette: 0.36 }],
-  ['gal-room-top', path.join(L, 'dining-top.jpg'), 1100, 78, { brightness: 0.92, vignette: 0.28 }],
-  ['gal-table', u('1414235077428-338989a2e8c0'), 1400, 78, { brightness: 0.92, vignette: 0.3 }],
-  ['gal-steak-spread', u('1504674900247-0877df9cc836'), 1400, 78, { brightness: 0.88, warm: true, vignette: 0.36 }],
-  ['gal-grill-platter', u('1555939594-58d7cb561ad1'), 1100, 78, { brightness: 0.92, vignette: 0.3 }],
-  ['gal-pasta', u('1481931098730-318b6f776db0'), 1100, 78, { brightness: 0.9, vignette: 0.32 }],
-  ['gal-shrimp', u('1535400255456-984241443b29'), 1400, 78, { brightness: 0.92, vignette: 0.3 }],
-  ['gal-bar', u('1551024709-8f23befc6f87'), 1400, 78, { brightness: 0.92, vignette: 0.3 }],
-  ['gal-whisky', u('1470337458703-46ad1756a187'), 1400, 78, { vignette: 0.26 }],
-  ['gal-spritz', path.join(G, 'event-1.jpg'), 1200, 78, { brightness: 0.92, vignette: 0.3 }],
-  ['gal-flames', c('rp-fire-wok'), 1400, 78, { brightness: 0.94, vignette: 0.3 }],
-  ['gal-chopping', u('1551218808-94e220e084d2'), 1100, 78, { brightness: 0.86, warm: true, vignette: 0.4 }],
-  ['gal-grill', u('1599487488170-d11ec9c172f0'), 1400, 78, { brightness: 0.88, warm: true, vignette: 0.38 }],
-  ['gal-toast', c('px-din3'), 1400, 78, { brightness: 0.98, vignette: 0.22 }],
+  // Gallery (16 distinct real DSLR photos — zero duplicates, cohesive evening charcoal & wine grade)
+  ['gal-room-dark', u('1517248135467-4c7edcad34c4'), 1400, 80, { vignette: 0.24 }],
+  ['gal-room-window', c('px-3534750'), 1400, 80, { brightness: 0.96, warm: true, vignette: 0.26 }],
+  ['gal-room-warm', c('px-30479386'), 1400, 80, { brightness: 0.96, warm: true, vignette: 0.26 }],
+  ['gal-room-top', c('px-31071253'), 1200, 80, { brightness: 0.98, warm: true, vignette: 0.28 }],
+  ['gal-table', c('px-new-room'), 1400, 80, { brightness: 0.96, warm: true, vignette: 0.26 }],
+  ['gal-steak-spread', c('px-16845482'), 1400, 80, { brightness: 0.94, warm: true, vignette: 0.3 }],
+  ['gal-grill-platter', u('1555939594-58d7cb561ad1'), 1200, 80, { brightness: 0.94, vignette: 0.28 }],
+  ['gal-pasta', c('px-2878738'), 1200, 80, { brightness: 0.92, warm: true, vignette: 0.32 }],
+  ['gal-shrimp', c('px-dark-prawns'), 1400, 80, { brightness: 0.9, warm: true, vignette: 0.34 }],
+  ['gal-bar', c('px-bartender-dark'), 1400, 80, { brightness: 0.94, warm: true, vignette: 0.3 }],
+  ['gal-whisky', u('1470337458703-46ad1756a187'), 1400, 80, { vignette: 0.24 }],
+  ['gal-spritz', c('px-new-winebar'), 1200, 80, { brightness: 0.92, warm: true, vignette: 0.32 }],
+  ['gal-flames', c('px-chef-fire2'), 1400, 80, { cropLeft: 0.25, brightness: 0.98, warm: true, vignette: 0.28 }],
+  ['gal-chopping', c('rp-fine-plate'), 1200, 80, { brightness: 0.9, warm: true, vignette: 0.34 }],
+  ['gal-grill', c('px-36101015'), 1400, 80, { brightness: 0.96, warm: true, vignette: 0.28 }],
+  ['gal-toast', c('px-38598631'), 1400, 80, { brightness: 0.96, warm: true, vignette: 0.26 }],
 
-  // Experience (4 distinct dark-evening experiences)
-  ['exp-chef-table', c('ss-chef-dark'), 1000, 80, { brightness: 0.94, warm: true, vignette: 0.34 }],
-  ['exp-private', path.join(L, 'dish.jpg'), 1000, 78, { brightness: 0.94, vignette: 0.28 }],
-  ['exp-wine', c('us-wine-cellar'), 1000, 78, { brightness: 0.95, warm: true, vignette: 0.28 }],
-  ['exp-acoustic', c('us-guitar'), 1000, 78, { brightness: 0.9, warm: true, vignette: 0.38 }],
+  // Experience (4 distinct dark-evening signature experiences)
+  ['exp-chef-table', u('1577219491135-ce391730fb2c'), 1100, 82, { brightness: 0.92, warm: true, vignette: 0.32 }],
+  ['exp-private', c('px-din1'), 1100, 82, { cropBottom: 0.62, brightness: 0.94, warm: true, vignette: 0.3 }],
+  ['exp-wine', c('px-wine-pour2'), 1100, 82, { brightness: 0.94, warm: true, vignette: 0.3 }],
+  ['exp-acoustic', c('px-7715350'), 1100, 82, { brightness: 0.96, warm: true, vignette: 0.26 }],
 
-  // Backgrounds
-  ['testimonial-bg', path.join(G, 'testimonial-bg.jpg'), 1920, 72, { vignette: 0.2 }],
-  ['footer-bg', path.join(G, 'footer-bg.jpg'), 1920, 72, { vignette: 0.2 }],
-  ['reservation-bg', path.join(L, 'restaurant.jpg'), 1600, 72, { brightness: 0.88, vignette: 0.3 }],
+  // Backgrounds & Real Testimonial Avatars
+  ['testimonial-bg', u('1552566626-52f8b828add9'), 1920, 84, { brightness: 1.0, saturation: 1.06 }],
+  ['footer-bg', path.join(G, 'footer-bg.jpg'), 1920, 84, { brightness: 1.2, saturation: 1.1 }],
+  ['reservation-bg', path.join(L, 'restaurant.jpg'), 1600, 80, { brightness: 0.96, warm: true, vignette: 0.24 }],
+  ['avatar-1', c('avatar-1'), 240, 84, { brightness: 1.02, saturation: 1.02 }],
+  ['avatar-2', c('avatar-2'), 240, 84, { brightness: 1.02, saturation: 1.02 }],
+  ['avatar-3', c('avatar-3'), 240, 84, { brightness: 1.02, saturation: 1.02 }],
+  ['avatar-4', c('avatar-4'), 240, 84, { brightness: 1.02, saturation: 1.02 }],
 ]
 
 await mkdir(out, { recursive: true })
@@ -114,11 +118,12 @@ for (const [name, src, width, quality, opts = {}] of jobs) {
     continue
   }
   let img = sharp(src).rotate()
-  if (opts.cropBottom) {
+  if (opts.cropBottom || opts.cropLeft) {
     const meta = await img.metadata()
     if (meta.width && meta.height) {
-      const ch = Math.round(meta.height * opts.cropBottom)
-      img = img.extract({ left: 0, top: meta.height - ch, width: meta.width, height: ch })
+      const left = opts.cropLeft ? Math.round(meta.width * opts.cropLeft) : 0
+      const ch = opts.cropBottom ? Math.round(meta.height * opts.cropBottom) : meta.height
+      img = img.extract({ left, top: meta.height - ch, width: meta.width - left, height: ch })
     }
   }
   img = img.resize({ width, withoutEnlargement: true })

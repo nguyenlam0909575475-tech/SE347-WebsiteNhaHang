@@ -36,28 +36,39 @@ export default function Footer() {
   const subscribe = (e: FormEvent) => {
     e.preventDefault()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
-      setMsg({ ok: false, text: 'Email chưa đúng định dạng, bạn kiểm tra lại giúp nhé.' })
+      setMsg({ ok: false, text: 'Địa chỉ email chưa đúng định dạng, quý khách vui lòng kiểm tra lại.' })
       return
     }
     const list = JSON.parse(localStorage.getItem('grilli:newsletter') || '[]') as string[]
     if (!list.includes(email.trim())) list.push(email.trim())
     localStorage.setItem('grilli:newsletter', JSON.stringify(list))
-    setMsg({ ok: true, text: 'Đã ghi nhận. Thực đơn tháng sau sẽ được gửi vào email của bạn.' })
+    setMsg({ ok: true, text: 'Cảm ơn quý khách. Thực đơn mùa mới và lịch thử vang sẽ được gửi tới hộp thư của bạn.' })
     setEmail('')
   }
 
   return (
-    <footer ref={ref} className="footer section has-bg-image text-center" style={{ backgroundImage: "url('images/footer-bg.webp')" }}>
+    <footer
+      ref={ref}
+      id="contact"
+      className="footer section has-bg-image text-center"
+      style={{ backgroundImage: "url('images/footer-bg.webp')" }}
+    >
       <div className="container">
         <div className="footer-top grid-list">
           <div className="footer-brand has-before has-after">
             <img src="images/grilli/logo.svg" width="160" height="50" loading="lazy" alt="Grilli" className="logo" />
             <address className="body-4">{site.addressFull}</address>
+            <p className="body-4 footer-phones">
+              <a href={site.phoneHref} className="contact-link">
+                Đặt bàn: {site.phone}
+              </a>
+              <span className="footer-dot" aria-hidden="true">·</span>
+              <a href={site.hotlineHref} className="contact-link">
+                Tiệc riêng: {site.hotline}
+              </a>
+            </p>
             <a href={site.emailHref} className="body-4 contact-link">
               {site.email}
-            </a>
-            <a href={site.phoneHref} className="body-4 contact-link">
-              Đặt bàn: {site.phone}
             </a>
             <p className="body-4">{site.hoursShort}</p>
 
@@ -67,20 +78,20 @@ export default function Footer() {
               <div className="separator" />
             </div>
 
-            <p className="title-1">Nhận thực đơn mới</p>
-            <p className="label-1">Mỗi tháng một email, có món mới và lịch tối vang. Không spam.</p>
+            <p className="title-1">Thực đơn mới theo mùa</p>
+            <p className="label-1">Để lại email nếu bạn muốn nhận tin khi bếp có món nướng theo mùa hoặc rượu vang mới nhập hầm.</p>
 
             <form className="input-wrapper" onSubmit={subscribe} noValidate>
               <div className="icon-wrapper">
                 <IconMail />
                 <label htmlFor="newsletter" className="sr-only">
-                  Email của bạn
+                  Email nhận tin
                 </label>
                 <input
                   id="newsletter"
                   type="email"
                   name="email_address"
-                  placeholder="Email của bạn"
+                  placeholder="Nhập địa chỉ email"
                   autoComplete="email"
                   className="input-field"
                   value={email}
@@ -88,7 +99,7 @@ export default function Footer() {
                 />
               </div>
               <Button variant="secondary" type="submit" block>
-                Đăng ký
+                Nhận tin
               </Button>
             </form>
             <p className={`form-msg ${msg ? (msg.ok ? 'ok' : 'err') : ''}`} role="status">

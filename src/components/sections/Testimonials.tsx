@@ -53,11 +53,11 @@ export default function Testimonials() {
       const q = gsap.utils.selector(root)
       timer.current?.kill()
       // undo the "out" tween from go() before animating in
-      gsap.set(q('.testi-quote, .testi-profile, .testi-rating'), { autoAlpha: 1, y: 0 })
+      gsap.set(q('.testi-quote, .testi-profile, .testi-rating'), { autoAlpha: 1, y: 0, filter: 'blur(0px)' })
       if (!prefersReducedMotion()) {
         const split = SplitText.create(q('.testi-quote')[0], { type: 'words' })
-        gsap.from(split.words, { autoAlpha: 0, y: 14, stagger: 0.015, duration: 0.6, ease: 'power3.out' })
-        gsap.from(q('.testi-profile, .testi-rating'), { autoAlpha: 0, y: 12, duration: 0.6, stagger: 0.08, delay: 0.15 })
+        gsap.from(split.words, { autoAlpha: 0, y: 12, stagger: 0.014, duration: 0.55, ease: 'power3.out' })
+        gsap.from(q('.testi-profile, .testi-rating'), { autoAlpha: 0, y: 10, duration: 0.5, stagger: 0.06, delay: 0.12, ease: 'power3.out' })
         timer.current = gsap.fromTo(
           q('.testi-timer-bar'),
           { scaleX: 0 },
@@ -76,10 +76,11 @@ export default function Testimonials() {
     const q = gsap.utils.selector(root)
     gsap.to(q('.testi-quote, .testi-profile, .testi-rating'), {
       autoAlpha: 0,
-      y: -14,
-      duration: 0.35,
-      stagger: 0.04,
-      ease: 'power2.in',
+      y: -10,
+      filter: 'blur(2px)',
+      duration: 0.26,
+      stagger: 0.03,
+      ease: 'power2.out',
       onComplete: () => setIndex(next),
     })
   })
@@ -98,12 +99,12 @@ export default function Testimonials() {
 
   return (
     <section ref={root} className="section testi" aria-labelledby="testi-title">
-      <div className="testi-bg has-bg-image" style={{ backgroundImage: "url('images/testimonial-bg.webp')" }} aria-hidden="true" />
+      <div className="testi-bg has-bg-image" style={{ backgroundImage: "url('images/testimonial-bg.webp?v=4')" }} aria-hidden="true" />
       <div className="container">
         <div className="testi-head text-center">
-          <p className="section-subtitle">Khách nói gì</p>
+          <p className="section-subtitle">Cảm nhận thực khách</p>
           <h2 id="testi-title" className="headline-2">
-            4,8 / 5 từ 1.240 <span className="nowrap">đánh giá</span> trên <span className="nowrap">Google Maps</span>
+            Dư vị đọng lại sau mỗi buổi tối
           </h2>
         </div>
 
@@ -115,11 +116,19 @@ export default function Testimonials() {
           onBlur={resume}
           aria-roledescription="carousel"
         >
-          <button className="testi-arrow prev" onClick={() => go((index - 1 + testimonials.length) % testimonials.length)} aria-label="Đánh giá trước">
-            <IconChevron dir="left" size={20} />
+          <span className="testi-corner tl" aria-hidden="true" />
+          <span className="testi-corner tr" aria-hidden="true" />
+          <span className="testi-corner bl" aria-hidden="true" />
+          <span className="testi-corner br" aria-hidden="true" />
+
+          <button className="testi-arrow prev" onClick={() => go((index - 1 + testimonials.length) % testimonials.length)} aria-label="Cảm nhận trước">
+            <IconChevron dir="left" size={18} />
           </button>
 
           <div className="testi-inner" aria-live="polite">
+            <span className="testi-quote-mark" aria-hidden="true">
+              “
+            </span>
             <div className="testi-rating" aria-label={`${t.rating} trên 5 sao`}>
               {Array.from({ length: 5 }).map((_, i) => (
                 <IconStar key={i} filled={i < t.rating} />
@@ -134,27 +143,22 @@ export default function Testimonials() {
               <span className="testi-avatar" aria-hidden="true">
                 {initials(t.name)}
               </span>
-              <div>
-                <p className="testi-name">{t.name}</p>
-                <p className="testi-role">
-                  {t.role} · {t.source}, {t.date}
-                </p>
-              </div>
+              <p className="testi-name">{t.name}</p>
             </div>
           </div>
 
-          <button className="testi-arrow next" onClick={() => go((index + 1) % testimonials.length)} aria-label="Đánh giá tiếp theo">
-            <IconChevron dir="right" size={20} />
+          <button className="testi-arrow next" onClick={() => go((index + 1) % testimonials.length)} aria-label="Cảm nhận tiếp theo">
+            <IconChevron dir="right" size={18} />
           </button>
         </div>
 
-        <div className="testi-dots" role="tablist" aria-label="Chọn đánh giá">
+        <div className="testi-dots" role="tablist" aria-label="Chọn cảm nhận">
           {testimonials.map((x, i) => (
             <button
               key={x.id}
               role="tab"
               aria-selected={i === index}
-              aria-label={`Đánh giá ${i + 1}`}
+              aria-label={`Cảm nhận của ${x.name}`}
               className={`testi-dot ${i === index ? 'is-active' : ''}`}
               onClick={() => go(i)}
             />

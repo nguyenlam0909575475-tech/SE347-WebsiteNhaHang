@@ -4,7 +4,7 @@ import { gsap, ScrollTrigger, SplitText, useGSAP, MQ, prefersReducedMotion } fro
 import { scrollToTarget } from '../../lib/scroll'
 import { prefillReservation } from '../../lib/events'
 import type { PourScene } from '../three/PourScene'
-import { createPourState, POUR_POSE, type WineKind } from '../three/pourState'
+import { createPourState, type WineKind } from '../three/pourState'
 import SectionHead from '../ui/SectionHead'
 import { IconDrag } from '../ui/Icons'
 
@@ -22,8 +22,8 @@ const wineOptions: {
     vintage: 'Château L’Orme · Bordeaux 2019',
     tempTitle: 'Rót chậm ở 16 – 18°C',
     tempText:
-      'Vang đỏ Haut-Médoc được rót đúng một phần ba bầu pha lê để mặt thoáng rộng, hương gỗ sồi và mận chín mở dần theo hơi ấm.',
-    pair: 'Hợp thăn bò Wagyu MB6, sườn heo nướng mật ong rừng',
+      'Rót vừa một phần ba bầu ly pha lê để rượu tiếp xúc với không khí, mở dần hương mận chín và gỗ sồi Pháp.',
+    pair: 'Thăn bò Wagyu nướng than nhãn, sốt tiêu xanh Phú Quốc',
   },
   {
     id: 'rose',
@@ -31,8 +31,8 @@ const wineOptions: {
     vintage: 'Domaine d’Étoile · Provence 2022',
     tempTitle: 'Giữ mát ở 10 – 12°C',
     tempText:
-      'Vang hồng Provence giữ lạnh vừa tới để sắc hồng cá hồi trong trẻo, hương bưởi đào tươi mát cân bằng khói than nhẹ.',
-    pair: 'Hợp cá chẽm nướng than, salad bơ sáp & đậu gà',
+      'Giữ lạnh vừa tới để sắc hồng trong trẻo, vị thanh của bưởi đào làm dịu đi vị đậm đà của các món nướng than.',
+    pair: 'Cá chẽm nướng vỉ gang, sốt cà chua bi nấu thì là',
   },
   {
     id: 'white',
@@ -40,16 +40,16 @@ const wineOptions: {
     vintage: 'Clos Sainte-Odile · Alsace 2021',
     tempTitle: 'Ướp lạnh ở 8 – 10°C',
     tempText:
-      'Vang trắng Alsace ướp trong xô đá tại bàn, giữ độ chua thanh sắc nét của táo xanh và hậu vị khoáng thanh thoát.',
-    pair: 'Hợp cá hồi áp chảo sốt chanh dây, risotto nấm truffle',
+      'Giữ trong xô đá suốt bữa ăn để trọn vị chua thanh của táo xanh và hậu vị khoáng mát lành.',
+    pair: 'Cá hồi Na Uy áp chảo, sốt chanh dây Lâm Đồng',
   },
 ]
 
 /**
  * Pinned Three.js + ScrollTrigger showcase:
  * Scrolling lifts the bespoke Bordeaux/Burgundy/Alsace bottle, tilts it over the
- * double-walled crystal stemware, pours a tapered gravity stream, ripples the meniscus,
- * and returns smoothly to the walnut table beside a flickering brass candelabra.
+ * Liquid Glass crystal stemware, pours a flowing helical gravity stream with GLSL caustics,
+ * and returns smoothly beside a 3-wick flickering brass candelabra & charcoal-seared pairing dish.
  */
 export default function Experience() {
   const root = useRef<HTMLElement>(null)
@@ -66,16 +66,19 @@ export default function Experience() {
 
   const steps = [
     {
-      title: 'Chọn chai theo món nướng',
-      text: 'Tủ vang giữ 140 nhãn ở hai vùng nhiệt độ độc lập. Sommelier hỏi bạn gọi món gì trước, rồi mới mang chai ra mở nút tại bàn.',
+      tag: 'Mở vang',
+      title: 'Ướp đúng nhiệt & mở nút tại bàn',
+      text: 'Mỗi chai vang được giữ trong tủ ủ hai vùng nhiệt độ và đưa ra bàn đúng độ mát trước khi mở nút bần.',
     },
     {
+      tag: 'Rót rượu',
       title: current.tempTitle,
       text: current.tempText,
     },
     {
-      title: 'Xoay nhẹ ly & thưởng cùng món',
-      text: 'Mỗi tối thứ Sáu bếp lên thực đơn 5 ly rót thử, đi kèm 5 phần nướng nhỏ vừa rời vỉ than.',
+      tag: 'Thưởng thức',
+      title: 'Dùng kèm món nướng vừa rời lửa',
+      text: 'Nhấp từng ngụm chậm rãi cùng lát thăn bò hay hải sản nóng hổi để vị vang êm tôn thêm vị ngọt tự nhiên của thịt.',
     },
   ]
 
@@ -91,26 +94,59 @@ export default function Experience() {
         gsap.set(stepsEl.slice(1), { autoAlpha: 0, y: 20 })
 
         tl
-          // Phase 1: Lift bottle from walnut table & arc over crystal glass while keeping full bottle & punt inside frame
-          .to(s, { camX: 0.048, camY: 0.252, camZ: 0.96, lookX: 0.034, lookY: 0.172, duration: 1.0, ease: 'power2.inOut' }, 0)
-          .to(s, { px: POUR_POSE.px, py: POUR_POSE.py, roll: POUR_POSE.roll, duration: 0.95, ease: 'power2.inOut' }, 0.08)
-          .to(s, { tilt: POUR_POSE.tilt, duration: 0.95, ease: 'power2.inOut' }, 0.2)
+          // Act I (Dialed Coffee / Beverage Showcase style):
+          // Floating foreground bottle spins a full 360° showing front & back labels + cellar dewdrops while uncorking!
+          .to(s, { roll: Math.PI * 2 + 0.08, duration: 1.55, ease: 'power2.inOut' }, 0)
+          .to(s, { corkOut: 1, duration: 1.25, ease: 'power2.inOut' }, 0.12)
+          .to(
+            s,
+            {
+              tilt: 0.28,
+              bankX: -0.06,
+              px: 0.094,
+              py: 0.304,
+              bzOffset: 0,
+              bScale: 1,
+              tableReveal: 1,
+              duration: 1.2,
+              ease: 'sine.inOut',
+            },
+            0.18,
+          )
+          // Intimate dialedcoffee-style close-up framing on crystal glass + pouring bottle neck + braided liquid ribbon!
+          .to(s, { camX: -0.006, camY: 0.206, camZ: 0.65, lookX: -0.02, lookY: 0.168, duration: 1.35, ease: 'sine.inOut' }, 0.45)
+          .to(s, { tilt: 1.6, bankX: 0, duration: 0.68, ease: 'power2.inOut' }, 1.16)
 
-          // Phase 2: Stream leaves open lip, fills crystal bowl, ripples meniscus
-          .addLabel('pour', 1.05)
-          .to(stepsEl[0], { autoAlpha: 0, y: -18, duration: 0.24, ease: 'power2.in' }, 'pour-=0.12')
-          .to(stepsEl[1], { autoAlpha: 1, y: 0, duration: 0.28, ease: 'power2.out' }, 'pour+=0.08')
-          .to(s, { streamHead: 1, duration: 0.28, ease: 'power1.in' }, 'pour')
-          .to(s, { fill: 1, glow: 1.25, swirl: 0.9, duration: 1.45, ease: 'sine.inOut' }, 'pour+=0.15')
+          // Act II: Slender braided gravity stream curves smoothly into crystal glass
+          .addLabel('pour', 1.84)
+          .to(stepsEl[0], { autoAlpha: 0, y: -18, duration: 0.24, ease: 'power2.in' }, 'pour-=0.14')
+          .to(stepsEl[1], { autoAlpha: 1, y: 0, duration: 0.28, ease: 'power2.out' }, 'pour+=0.06')
+          .to(s, { streamHead: 1, duration: 0.2, ease: 'power1.in' }, 'pour')
+          .to(s, { tilt: 1.7, px: 0.085, py: 0.298, duration: 1.75, ease: 'sine.inOut' }, 'pour+=0.02')
+          .to(s, { fill: 1, glow: 1.24, swirl: 0.55, duration: 1.75, ease: 'sine.inOut' }, 'pour+=0.08')
 
-          // Phase 3: Sommelier wrist twist stops drip, bottle settles back upright with front label crisp toward viewer
-          .addLabel('poured', 2.55)
-          .to(s, { streamTail: 1, duration: 0.26, ease: 'power1.in' }, 'poured')
-          .to(s, { tilt: 0, py: 0.18, px: 0.128, roll: -0.12, swirl: 0.25, duration: 1.05, ease: 'power2.inOut' }, 'poured+=0.12')
-          .to(s, { camX: 0.036, camY: 0.222, camZ: 0.78, lookX: 0.032, lookY: 0.145, glow: 1.0, duration: 1.1, ease: 'power2.inOut' }, 'poured+=0.22')
-          .to(stepsEl[1], { autoAlpha: 0, y: -18, duration: 0.24, ease: 'power2.in' }, 'poured+=0.25')
-          .to(stepsEl[2], { autoAlpha: 1, y: 0, duration: 0.28, ease: 'power2.out' }, 'poured+=0.45')
-          .to(s, { swirl: 0, duration: 0.45 }, 'poured+=0.85')
+          // Act III: Classic sommelier wrist-twist drip cut & pull back to reveal noble tabletop
+          .addLabel('poured', 3.62)
+          .to(s, { tilt: 1.32, roll: Math.PI * 2 + 0.26, duration: 0.26, ease: 'power2.in' }, 'poured')
+          .to(s, { streamTail: 1, duration: 0.2, ease: 'power1.in' }, 'poured+=0.04')
+          .to(
+            s,
+            {
+              tilt: 0,
+              bankX: 0,
+              py: 0.18,
+              px: 0.128,
+              roll: Math.PI * 2 + 0.08,
+              swirl: 0.38,
+              duration: 1.08,
+              ease: 'sine.inOut',
+            },
+            'poured+=0.26',
+          )
+          .to(s, { camX: 0.01, camY: 0.226, camZ: 0.82, lookX: 0.002, lookY: 0.142, glow: 1.05, duration: 1.15, ease: 'sine.inOut' }, 'poured+=0.28')
+          .to(stepsEl[1], { autoAlpha: 0, y: -18, duration: 0.24, ease: 'power2.in' }, 'poured+=0.28')
+          .to(stepsEl[2], { autoAlpha: 1, y: 0, duration: 0.28, ease: 'power2.out' }, 'poured+=0.48')
+          .to(s, { swirl: 0, duration: 0.65, ease: 'sine.out' }, 'poured+=0.98')
 
         return tl
       }
@@ -121,13 +157,13 @@ export default function Experience() {
             scrollTrigger: {
               trigger: q('.pour-pin')[0],
               start: 'top top',
-              end: () => `+=${window.innerHeight * 2.35}`,
+              end: () => `+=${window.innerHeight * 3.1}`,
               pin: true,
-              scrub: 0.85,
+              scrub: 0.28,
               invalidateOnRefresh: true,
               onUpdate: (self) => {
                 gsap.set(q('.pour-rail-fill'), { scaleY: self.progress })
-                const nextIdx = self.progress < 0.31 ? 0 : self.progress < 0.72 ? 1 : 2
+                const nextIdx = self.progress < 0.34 ? 0 : self.progress < 0.74 ? 1 : 2
                 setStepIdx((prev) => (prev === nextIdx ? prev : nextIdx))
               },
             },
@@ -153,14 +189,19 @@ export default function Experience() {
         Object.assign(s, {
           fill: 1,
           tilt: 0,
-          roll: -0.12,
+          bankX: 0,
+          roll: 0.08,
           px: 0.128,
           py: 0.18,
-          camX: 0.036,
-          camY: 0.222,
-          camZ: 0.78,
-          lookX: 0.032,
-          lookY: 0.145,
+          bzOffset: 0,
+          bScale: 1,
+          corkOut: 1,
+          tableReveal: 1,
+          camX: 0.01,
+          camY: 0.228,
+          camZ: 0.84,
+          lookX: 0.002,
+          lookY: 0.142,
           glow: 1,
         })
         gsap.set(stepsEl[0], { autoAlpha: 0 })
@@ -169,7 +210,11 @@ export default function Experience() {
       })
 
       mm.add(MQ.motion, () => {
-        const expHeadSplit = SplitText.create(q('#exp-list-title')[0], { type: 'lines', mask: 'lines' })
+        const expHeadSplit = SplitText.create(q('#exp-list-title')[0], {
+          type: 'lines',
+          mask: 'lines',
+          linesClass: 'split-line',
+        })
 
         gsap
           .timeline({ scrollTrigger: { trigger: q('.exp-list .section-head')[0], start: 'top 82%', once: true } })
@@ -233,12 +278,30 @@ export default function Experience() {
     { scope: root },
   )
 
+  const wineRef = useRef<WineKind>(wine)
+  wineRef.current = wine
+
   useEffect(() => {
     const wrap = canvasWrap.current
     if (!wrap) return
     let scene: PourScene | null = null
     let cancelled = false
     let visibleObs: IntersectionObserver | null = null
+
+    const mountScene = (SceneCtor: typeof PourScene) => {
+      visibleObs?.disconnect()
+      scene?.dispose()
+      wrap.querySelectorAll('canvas').forEach((c) => c.remove())
+      scene = new SceneCtor(wrap, state.current)
+      scene.setWine(wineRef.current, true)
+      sceneRef.current = scene
+      setLoaded(true)
+      visibleObs = new IntersectionObserver(
+        ([e]) => (e.isIntersecting ? scene?.start() : scene?.stop()),
+        { rootMargin: '250px' },
+      )
+      visibleObs.observe(wrap)
+    }
 
     const init = async () => {
       try {
@@ -248,18 +311,18 @@ export default function Experience() {
           setNoWebGL(true)
           return
         }
-        scene = new mod.PourScene(wrap, state.current)
-        sceneRef.current = scene
-        setLoaded(true)
-        visibleObs = new IntersectionObserver(
-          ([e]) => (e.isIntersecting ? scene?.start() : scene?.stop()),
-          { rootMargin: '250px' },
-        )
-        visibleObs.observe(wrap)
+        mountScene(mod.PourScene)
       } catch (err) {
         console.error('[PourScene init error]', err)
         setNoWebGL(true)
       }
+    }
+
+    if (import.meta.hot) {
+      import.meta.hot.accept('../three/PourScene', (newMod) => {
+        if (cancelled || !newMod) return
+        mountScene((newMod as unknown as { PourScene: typeof PourScene }).PourScene)
+      })
     }
 
     let started = false
@@ -296,6 +359,11 @@ export default function Experience() {
     sceneRef.current?.setWine(w, prefersReducedMotion())
   }
 
+  const handleDemoPour = () => {
+    sceneRef.current?.setCameraPreset('table')
+    sceneRef.current?.triggerDemoPour()
+  }
+
   const onExpCardMove = (idx: number, e: PointerEvent<HTMLLIElement>) => {
     const t = expTilts.current[idx]
     const r = e.currentTarget.getBoundingClientRect()
@@ -330,8 +398,8 @@ export default function Experience() {
         <div className="container pour-grid">
           <div className="pour-copy">
             <SectionHead
-              subtitle="Trải nghiệm tại bàn"
-              title={<span id="experience-title">Một ly vang, rót đúng lúc</span>}
+              subtitle="Thưởng vang tại bàn"
+              title={<span id="experience-title">Một ly vang trọn vị bắt đầu từ nhịp rót</span>}
               align="left"
             />
 
@@ -346,7 +414,9 @@ export default function Experience() {
               <div className="pour-steps" aria-live="polite">
                 {steps.map((s, i) => (
                   <div className="pour-step" key={i}>
-                    <span className="pour-step-num">Bước 0{i + 1} / 03</span>
+                    <span className="pour-step-num">
+                      0{i + 1} · {s.tag}
+                    </span>
                     <h3 className="title-2">{s.title}</h3>
                     <p className="section-text">{s.text}</p>
                   </div>
@@ -356,25 +426,30 @@ export default function Experience() {
 
             <div className="pour-wines">
               <div className="pour-wines-head">
-                <p className="modal-label">Đổi chai vang trên bàn</p>
-                <span className="pour-vintage">{current.vintage}</span>
+                <span className="pour-wines-eyebrow">Chọn dòng vang thử vị</span>
+                <div className="pour-wine-btns" role="radiogroup" aria-label="Loại vang">
+                  {wineOptions.map((w) => (
+                    <button
+                      key={w.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={wine === w.id}
+                      className={`pour-wine-pill wine-${w.id} ${wine === w.id ? 'is-active' : ''}`}
+                      onClick={() => chooseWine(w.id)}
+                    >
+                      <span className="wine-dot" aria-hidden="true" />
+                      <span>{w.label}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="pour-wine-btns" role="radiogroup" aria-label="Loại vang">
-                {wineOptions.map((w) => (
-                  <button
-                    key={w.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={wine === w.id}
-                    className={`menu-tag wine-${w.id} ${wine === w.id ? 'is-active' : ''}`}
-                    onClick={() => chooseWine(w.id)}
-                  >
-                    <span className="wine-dot" aria-hidden="true" />
-                    {w.label}
-                  </button>
-                ))}
+
+              <div className="pour-pairing-card" key={current.id}>
+                <p className="pour-vintage">{current.vintage}</p>
+                <p className="pour-pair">
+                  <span className="pour-pair-label">Dùng kèm:</span> {current.pair}
+                </p>
               </div>
-              <p className="body-4 muted pour-pair">{current.pair}</p>
             </div>
           </div>
 
@@ -382,21 +457,19 @@ export default function Experience() {
             <div
               ref={canvasWrap}
               className={`pour-canvas-wrap ${loaded ? 'is-loaded' : ''}`}
-              aria-label="Không gian 3D bàn tiệc với chai vang, ly pha lê và nến đồng — kéo ngang để xoay góc nhìn"
+              aria-label="Không gian 3D bàn tiệc với chai vang, ly pha lê, chân nến đồng 3 ngọn và đĩa nướng trên thớt gỗ sồi — kéo ngang để xoay góc nhìn"
               role="img"
             >
-              {noWebGL && <img src="images/exp-wine.webp" alt="Tủ vang của Grilli" className="img-cover pour-fallback" />}
+              {noWebGL && <img src="images/exp-chef-table.webp?v=4" alt="Không gian thưởng vang tại Grilli" className="img-cover pour-fallback" />}
             </div>
             {!noWebGL && (
-              <div className="pour-controls">
-                <button type="button" className="pour-rot-btn" aria-label="Xoay sang trái" onClick={() => sceneRef.current?.rotateBy(-0.45)}>
-                  ‹
-                </button>
-                <p className="pour-hint label-2">
-                  <IconDrag size={16} /> Kéo để xoay 360°
-                </p>
-                <button type="button" className="pour-rot-btn" aria-label="Xoay sang phải" onClick={() => sceneRef.current?.rotateBy(0.45)}>
-                  ›
+              <div className="pour-minimal-bar">
+                <span className="pour-drag-cue">
+                  <IconDrag size={14} /> Kéo ngang để xoay góc nhìn
+                </span>
+                <span className="pour-cue-dot" aria-hidden="true" />
+                <button type="button" className="pour-replay-link" onClick={handleDemoPour}>
+                  Xem lại nhịp rót
                 </button>
               </div>
             )}
@@ -407,9 +480,9 @@ export default function Experience() {
       <div className="section exp-list">
         <div className="container">
           <SectionHead
-            subtitle="Dành cho dịp đặc biệt"
-            title={<span id="exp-list-title">Bốn cách để ở lại lâu hơn</span>}
-            text="Các trải nghiệm dưới đây cần đặt trước ít nhất 24 giờ. Lễ tân sẽ gọi lại để chốt thực đơn và số khách."
+            subtitle="Chỗ ngồi theo dịp hẹn"
+            title={<span id="exp-list-title">Ba góc ngồi cho từng buổi tối</span>}
+            text="Tùy buổi hẹn hai người, bữa cơm gia đình hay tiệc chiêu đãi đối tác, bạn có thể chọn trước góc ngồi ưng ý khi đặt bàn."
           />
           <ul className="exp-grid">
             {experiences.map((e, idx) => (
@@ -422,7 +495,7 @@ export default function Experience() {
                 <span className="exp-card-bar" aria-hidden="true" />
                 <figure className="exp-media img-holder has-shine">
                   <div className="exp-media-parallax">
-                    <img src={e.image} width="1000" height="1250" loading="lazy" alt={e.title} className="img-cover" />
+                    <img src={e.image} width="1000" height="750" loading="lazy" alt={e.title} className="img-cover" />
                   </div>
                 </figure>
                 <span className="exp-meta label-2">{e.meta}</span>
@@ -430,11 +503,11 @@ export default function Experience() {
                   <h3 className="title-2 exp-card-title">{e.title}</h3>
                   <p className="body-4 exp-text">{e.text}</p>
                   <div className="exp-foot">
-                    <span className="exp-price">{e.price}</span>
+                    <span className="exp-capacity">{e.capacity}</span>
                     <button type="button" className="exp-cta-btn" onClick={() => reserveExperience(e.id, e.title)}>
-                      <span>Đặt trải nghiệm này</span>
+                      <span>{e.cta}</span>
                       <span className="exp-cta-arrow" aria-hidden="true">
-                        →
+                        ›
                       </span>
                     </button>
                   </div>

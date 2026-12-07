@@ -119,7 +119,7 @@ export default function Hero({ ready }: { ready: boolean }) {
         at + 0.75,
       )
 
-    if (!reduced) gsap.fromTo(bgs[next], { scale: 1.14 }, { scale: 1, duration: SLIDE_SECONDS + 2, ease: 'none' })
+    if (!reduced) gsap.fromTo(bgs[next], { scale: 1 }, { scale: 1.15, duration: SLIDE_SECONDS + 1.5, ease: 'none' })
 
     indexRef.current = next
     setIndex(next)
@@ -148,6 +148,8 @@ export default function Hero({ ready }: { ready: boolean }) {
   }, [ready, show])
 
   const step = (dir: 1 | -1) => show((indexRef.current + dir + heroSlides.length) % heroSlides.length)
+  const pauseAuto = () => timer.current?.pause()
+  const resumeAuto = () => timer.current?.resume()
 
   // magnetic "Đặt bàn" badge
   const badgeRef = useRef<HTMLAnchorElement>(null)
@@ -202,7 +204,7 @@ export default function Hero({ ready }: { ready: boolean }) {
               ))}
             </p>
             <p className="body-2 hero-text reveal">{s.text}</p>
-            <div className="hero-actions reveal">
+            <div className="hero-actions reveal" onMouseEnter={pauseAuto} onMouseLeave={resumeAuto}>
               <Button href="#menu" onClick={() => scrollToTarget('menu')} tabIndex={index === i ? 0 : -1}>
                 Xem thực đơn
               </Button>
@@ -211,10 +213,10 @@ export default function Hero({ ready }: { ready: boolean }) {
         ))}
       </div>
 
-      <button className="slider-btn prev hero-ui" aria-label="Ảnh trước" onClick={() => step(-1)}>
+      <button className="slider-btn prev hero-ui" aria-label="Ảnh trước" onClick={() => step(-1)} onMouseEnter={pauseAuto} onMouseLeave={resumeAuto}>
         <IconChevron dir="left" size={20} />
       </button>
-      <button className="slider-btn next hero-ui" aria-label="Ảnh tiếp theo" onClick={() => step(1)}>
+      <button className="slider-btn next hero-ui" aria-label="Ảnh tiếp theo" onClick={() => step(1)} onMouseEnter={pauseAuto} onMouseLeave={resumeAuto}>
         <IconChevron dir="right" size={20} />
       </button>
 

@@ -32,6 +32,9 @@ export default function Header() {
         const el = document.getElementById(id)
         if (el && el.getBoundingClientRect().top <= probe) found = id
       }
+      if (window.innerHeight + y >= document.documentElement.scrollHeight - 32) {
+        found = 'contact'
+      }
       if (found !== current) {
         current = found
         setActive(found)
@@ -145,14 +148,14 @@ export default function Header() {
             ))}
           </ul>
           <div className="navbar-contact text-center">
-            <p className="headline-2 navbar-title">Ghé chúng tôi</p>
+            <p className="headline-2 navbar-title">Ghé thăm Grilli</p>
             <address className="body-4 navbar-text">{site.address}</address>
             <p className="body-4 navbar-text">{site.hoursShort}</p>
             <a href={site.emailHref} className="body-4 sidebar-link">
               {site.email}
             </a>
             <div className="separator" />
-            <p className="contact-label">Đặt bàn qua điện thoại</p>
+            <p className="contact-label">Liên hệ đặt bàn</p>
             <a href={site.phoneHref} className="body-1 contact-number hover-underline">
               {site.phone}
             </a>

@@ -278,6 +278,10 @@ export default function Signature() {
           ))}
         </ol>
       </div>
+
+      <div className="shape-wrap shape-sig-1" aria-hidden="true">
+        <img src="images/grilli/shape-4.png" width="179" height="359" loading="lazy" alt="" className="shape-ink move-anim" />
+      </div>
     </section>
   )
 }

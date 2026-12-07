@@ -78,12 +78,12 @@ export default function Lightbox({ items, index, onChange }: Props) {
   if (!item) return null
 
   return createPortal(
-    <div ref={ref} className="lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh lớn">
+    <div ref={ref} className="lightbox" role="dialog" aria-modal="true" aria-label="Xem khung hình chi tiết">
       <div className="lightbox-backdrop" onClick={close} />
       <button className="lightbox-close" onClick={close} aria-label="Đóng">
         <IconClose size={24} />
       </button>
-      <button className="lightbox-nav prev" onClick={() => go(-1)} aria-label="Ảnh trước">
+      <button className="lightbox-nav prev" onClick={() => go(-1)} aria-label="Khung hình trước">
         <IconChevron dir="left" size={26} />
       </button>
       <figure className="lightbox-figure">
@@ -95,7 +95,7 @@ export default function Lightbox({ items, index, onChange }: Props) {
           {item.caption}
         </figcaption>
       </figure>
-      <button className="lightbox-nav next" onClick={() => go(1)} aria-label="Ảnh tiếp theo">
+      <button className="lightbox-nav next" onClick={() => go(1)} aria-label="Khung hình tiếp theo">
         <IconChevron dir="right" size={26} />
       </button>
     </div>,

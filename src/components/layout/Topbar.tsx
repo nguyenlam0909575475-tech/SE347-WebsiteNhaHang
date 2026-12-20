@@ -6,10 +6,10 @@ export default function Topbar() {
   return (
     <div className="topbar">
       <div className="container">
-        <address className="topbar-item">
+        <a className="topbar-item link" href={site.mapLink} target="_blank" rel="noopener noreferrer">
           <IconLocation />
           <span className="span">{site.address}</span>
-        </address>
+        </a>
         <div className="separator" />
         <div className="topbar-item item-2">
           <IconClock />

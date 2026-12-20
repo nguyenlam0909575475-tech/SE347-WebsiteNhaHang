@@ -12,6 +12,7 @@ import Footer from './components/layout/Footer'
 import Marquee from './components/Marquee'
 
 import Hero from './components/sections/Hero'
+import VisitInfo from './components/sections/VisitInfo'
 import Pillars from './components/sections/Pillars'
 import Story from './components/sections/Story'
 import Signature from './components/sections/Signature'
@@ -21,6 +22,7 @@ import Gallery from './components/sections/Gallery'
 import Experience from './components/sections/Experience'
 import Testimonials from './components/sections/Testimonials'
 import Reservation from './components/sections/Reservation'
+import Contact from './components/sections/Contact'
 import Strengths from './components/sections/Strengths'
 
 export default function App() {
@@ -78,17 +80,19 @@ export default function App() {
       <Header />
       <main>
         <Hero ready={ready} />
+        <VisitInfo />
         <Pillars />
         <Story />
+        <Chef />
         <Signature />
         <Menu />
         <Marquee />
-        <Chef />
         <Experience />
         <Gallery />
         <Strengths />
         <Testimonials />
         <Reservation />
+        <Contact />
       </main>
       <Footer />
       <BackToTop />

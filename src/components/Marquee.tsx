@@ -1,20 +1,15 @@
 import { useRef } from 'react'
 import { gsap, ScrollTrigger, useGSAP, MQ } from '../lib/gsap'
 
-const PHRASES = [
-  'Than nhãn & than đước',
-  'Chợ sáng Thủ Đức 5:30',
-  'Thăn ngoại ủ khô 14 ngày',
-  'Tủ vang 140 nhãn',
-  'Nướng mới khi khách gọi',
-  'Sốt tiêu xanh Phú Quốc',
+const moments = [
+  { text: 'Nhóm than', image: 'gal-flames' },
+  { text: 'Canh lửa', image: 'hero-charcoal' },
+  { text: 'Bày món', image: 'gal-chopping' },
+  { text: 'Chọn vang', image: 'exp-wine' },
+  { text: 'Nâng ly', image: 'gal-toast' },
+  { text: 'Thưởng thức', image: 'gal-steak-spread' },
 ]
 
-/**
- * Velocity-reactive editorial ribbon:
- * An infinite GSAP `xPercent` loop whose playback speed & direction smoothly respond
- * to `ScrollTrigger.getVelocity()`, piped through `gsap.utils.clamp` + `gsap.quickTo`.
- */
 export default function Marquee() {
   const root = useRef<HTMLDivElement>(null)
 
@@ -22,36 +17,58 @@ export default function Marquee() {
     () => {
       const mm = gsap.matchMedia()
       mm.add(MQ.motion, () => {
-        const track = root.current!.querySelector<HTMLElement>('.marquee-track')!
+        const ribbon = root.current!
+        const track = ribbon.querySelector<HTMLElement>('.marquee-track')!
         const loop = gsap.to(track, {
           xPercent: -50,
-          duration: 34,
+          duration: 44,
           ease: 'none',
           repeat: -1,
+          paused: true,
+          // Continue across the seam when scrolling backwards past the first cycle.
+          onReverseComplete(this: gsap.core.Tween) {
+            this.totalTime(this.duration() * 100)
+          },
         })
 
         let dir = 1
-        const scaleTo = gsap.quickTo(loop, 'timeScale', { duration: 0.45, ease: 'power2.out' })
-        let settleTimer: gsap.core.Tween | null = null
+        let hovering = false
+        const scaleTo = gsap.quickTo(loop, 'timeScale', { duration: 0.55, ease: 'power2.out' })
+        const settle = () => scaleTo(dir * (hovering ? 0.35 : 1))
+        const settleTimer = gsap.delayedCall(0.2, settle).pause()
+        const onHover = (event: PointerEvent) => {
+          if (event.pointerType !== 'mouse') return
+          hovering = event.type === 'pointerenter'
+          settle()
+        }
+        ribbon.addEventListener('pointerenter', onHover)
+        ribbon.addEventListener('pointerleave', onHover)
 
-        const clampVel = gsap.utils.clamp(-2600, 2600)
+        gsap.to('.marquee-spark', {
+          transformOrigin: '50% 50%',
+          rotation: 180,
+          ease: 'none',
+          scrollTrigger: { trigger: ribbon, start: 'top bottom', end: 'bottom top', scrub: 0.55 },
+        })
 
         ScrollTrigger.create({
-          start: 0,
-          end: 'max',
+          trigger: ribbon,
+          start: 'top bottom',
+          end: 'bottom top',
+          onToggle: (self) => loop.paused(!self.isActive),
           onUpdate: (self) => {
-            const v = clampVel(self.getVelocity())
-            if (Math.abs(v) > 25) dir = v > 0 ? 1 : -1
-            const boost = 1 + (Math.abs(v) / 2600) * 2.6
-            scaleTo(dir * boost)
-            settleTimer?.kill()
-            settleTimer = gsap.delayedCall(0.18, () => scaleTo(dir))
+            const velocity = self.getVelocity()
+            if (!self.isActive || Math.abs(velocity) < 25) return
+            dir = Math.sign(velocity)
+            const boost = Math.min(Math.abs(velocity) / 1500, 1.6)
+            scaleTo(dir * (hovering ? 0.35 : 1 + boost))
+            settleTimer.restart(true)
           },
         })
 
         return () => {
-          settleTimer?.kill()
-          loop.kill()
+          ribbon.removeEventListener('pointerenter', onHover)
+          ribbon.removeEventListener('pointerleave', onHover)
         }
       })
     },
@@ -63,15 +80,21 @@ export default function Marquee() {
       <div className="marquee-track">
         {[0, 1].map((copy) => (
           <div className="marquee-group" key={copy}>
-            {PHRASES.map((text) => (
-              <span className="marquee-item" key={`${copy}-${text}`}>
+            {moments.map(({ text, image }) => (
+              <span className="marquee-item" key={image}>
                 <span className="marquee-text">{text}</span>
-                <span className="separator" />
+                <span className="marquee-photo">
+                  <img src={`images/${image}.webp`} alt="" loading="lazy" className="img-cover" />
+                </span>
+                <svg className="marquee-spark" viewBox="0 0 32 32" fill="currentColor">
+                  <path d="M16 0C17.8 12 20 14.2 32 16 20 17.8 17.8 20 16 32 14.2 20 12 17.8 0 16 12 14.2 14.2 12 16 0Z" />
+                </svg>
               </span>
             ))}
           </div>
         ))}
       </div>
+      <span className="marquee-still">Từ bếp than đến bàn ăn</span>
     </div>
   )
 }

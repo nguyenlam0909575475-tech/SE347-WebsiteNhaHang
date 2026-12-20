@@ -3,13 +3,15 @@ import { navLinks, site } from '../../data/site'
 import { gsap, ScrollTrigger, useGSAP } from '../../lib/gsap'
 import { lockScroll, scrollToTarget } from '../../lib/scroll'
 import Button from '../ui/Button'
-import { IconClose } from '../ui/Icons'
+import { EVT_MENU_VIEW } from '../../lib/events'
+import { IconChevron, IconClose } from '../ui/Icons'
 
 export default function Header() {
   const headerRef = useRef<HTMLElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<string>('home')
   const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState<string | null>(null)
   const tl = useRef<gsap.core.Timeline | null>(null)
 
   // One global trigger handles: solid background, hide-on-down / show-on-up,
@@ -33,7 +35,7 @@ export default function Header() {
         if (el && el.getBoundingClientRect().top <= probe) found = id
       }
       if (window.innerHeight + y >= document.documentElement.scrollHeight - 32) {
-        found = 'contact'
+        found = 'reservation'
       }
       if (found !== current) {
         current = found
@@ -66,6 +68,7 @@ export default function Header() {
 
   useEffect(() => {
     if (!tl.current) return
+    setExpanded(null)
     if (open) {
       tl.current.timeScale(1).play()
       lockScroll(true)
@@ -76,15 +79,94 @@ export default function Header() {
   }, [open])
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (expanded) {
+        document.getElementById(expanded)?.focus({ preventScroll: true })
+        setExpanded(null)
+      } else if (open) {
+        setOpen(false)
+        headerRef.current?.querySelector<HTMLButtonElement>('.nav-open-btn')?.focus({ preventScroll: true })
+      }
+    }
+    const closeDesktop = () => { if (!open && expanded) setExpanded(null) }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+    window.addEventListener('scroll', closeDesktop, { passive: true })
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('scroll', closeDesktop)
+    }
+  }, [expanded, open])
 
   const go = (id: string) => {
+    setExpanded(null)
     setOpen(false)
-    // wait for drawer to release scroll lock before scrolling
-    setTimeout(() => scrollToTarget(id), open ? 250 : 0)
+    // Filtering changes the page height. Wait until Lenis reaches the menu.
+    const navigate = () => {
+      if (id === 'menu' || id === 'saved-dishes') {
+        scrollToTarget('menu', false, () => {
+          window.dispatchEvent(new CustomEvent(EVT_MENU_VIEW, { detail: id }))
+        })
+      } else {
+        scrollToTarget(id)
+      }
+    }
+    if (open) setTimeout(navigate, 250)
+    else navigate()
+  }
+
+  const renderGroup = (group: (typeof navLinks)[number], mobile: boolean) => {
+    const { id, label, links } = group
+    const toggle = `${mobile ? 'drawer' : 'nav'}-${id}`
+    const shown = toggle === expanded
+    const current = active === id
+    return (
+      <li
+        key={id}
+        className={mobile ? 'navbar-item' : 'nav-group'}
+        onPointerEnter={(e) => {
+          if (!mobile && e.pointerType === 'mouse') setExpanded(toggle)
+        }}
+        onPointerLeave={(e) => {
+          if (!mobile && e.pointerType === 'mouse' && shown) setExpanded(null)
+        }}
+        onBlur={(e) => {
+          if (shown && !e.currentTarget.contains(e.relatedTarget)) setExpanded(null)
+        }}
+      >
+        <div className="nav-row">
+          <a
+            href={`#${id}`}
+            className={`${mobile ? 'navbar-link' : 'navbar-desktop-link hover-underline'} ${current ? 'active' : ''}`}
+            aria-current={current ? 'location' : undefined}
+            onClick={(e) => { e.preventDefault(); go(id) }}
+          >
+            {mobile && <span className="separator" />}
+            <span className="span">{label}</span>
+          </a>
+          <button
+            type="button"
+            id={toggle}
+            className="nav-toggle"
+            aria-label={`Mục con của ${label}`}
+            aria-controls={`${toggle}-links`}
+            aria-expanded={shown}
+            onClick={() => setExpanded(shown ? null : toggle)}
+          >
+            <IconChevron dir="down" size={mobile ? 20 : 16} />
+          </button>
+        </div>
+        <ul className="nav-submenu" id={`${toggle}-links`} hidden={!shown}>
+          {links.map((link) => (
+            <li key={link.id}>
+              <a href={`#${link.id}`} onClick={(e) => { e.preventDefault(); go(link.id) }}>
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </li>
+    )
   }
 
   return (
@@ -97,18 +179,7 @@ export default function Header() {
 
           <nav className="navbar-desktop" aria-label="Điều hướng chính">
             <ul className="navbar-desktop-list">
-              {navLinks.map((l) => (
-                <li key={l.id}>
-                  <a
-                    href={`#${l.id}`}
-                    className={`navbar-desktop-link hover-underline ${active === l.id ? 'active' : ''}`}
-                    aria-current={active === l.id ? 'true' : undefined}
-                    onClick={(e) => (e.preventDefault(), go(l.id))}
-                  >
-                    {l.label}
-                  </a>
-                </li>
-              ))}
+              {navLinks.map((group) => renderGroup(group, false))}
             </ul>
           </nav>
 
@@ -126,7 +197,7 @@ export default function Header() {
 
       <div ref={drawerRef} className="drawer" aria-hidden={!open}>
         <div className="overlay" onClick={() => setOpen(false)} />
-        <nav className="navbar" aria-label="Menu di động">
+        <nav className="navbar" data-lenis-prevent aria-label="Menu di động">
           <button className="close-btn" aria-label="Đóng menu" onClick={() => setOpen(false)}>
             <IconClose size={22} />
           </button>
@@ -134,18 +205,12 @@ export default function Header() {
             <img src="images/grilli/logo.svg" width="160" height="50" alt="Grilli" />
           </a>
           <ul className="navbar-list">
-            {[...navLinks, { id: 'reservation', label: 'Đặt bàn' }].map((l) => (
-              <li className="navbar-item" key={l.id}>
-                <a
-                  href={`#${l.id}`}
-                  className={`navbar-link ${active === l.id ? 'active' : ''}`}
-                  onClick={(e) => (e.preventDefault(), go(l.id))}
-                >
-                  <span className="separator" />
-                  <span className="span">{l.label}</span>
-                </a>
-              </li>
-            ))}
+            {navLinks.map((group) => renderGroup(group, true))}
+            <li className="navbar-item">
+              <a className="navbar-link" href="#reservation" onClick={(e) => { e.preventDefault(); go('reservation') }}>
+                <span className="span">Đặt bàn</span>
+              </a>
+            </li>
           </ul>
           <div className="navbar-contact text-center">
             <p className="headline-2 navbar-title">Ghé thăm Grilli</p>

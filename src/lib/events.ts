@@ -2,6 +2,7 @@
 // to pre-select a room in its booking form.
 
 export const EVT_OPEN_MENU_ITEM = 'grilli:open-menu-item'
+export const EVT_MENU_VIEW = 'grilli:menu-view'
 export const EVT_PREFILL_RESERVATION = 'grilli:prefill-reservation'
 
 export interface PrefillDetail {
@@ -10,6 +11,7 @@ export interface PrefillDetail {
   guests?: number
   note?: string
   dishId?: string
+  showSaved?: boolean
 }
 
 export const openMenuItem = (id: string) => window.dispatchEvent(new CustomEvent(EVT_OPEN_MENU_ITEM, { detail: id }))

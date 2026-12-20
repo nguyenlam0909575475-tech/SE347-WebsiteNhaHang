@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { site } from '../../data/site'
-import { categories, formatPrice, formatPriceFull, menu, type MenuCategory } from '../../data/menu'
+import { categories, formatPrice, formatPriceFull, menu, priceNote, type MenuCategory } from '../../data/menu'
 import {
   areas,
   SERVICES,
@@ -20,12 +20,14 @@ import { EVT_PREFILL_RESERVATION, type PrefillDetail } from '../../lib/events'
 import { gsap, useGSAP, MQ, prefersReducedMotion } from '../../lib/gsap'
 import { scrollToTarget } from '../../lib/scroll'
 import Button from '../ui/Button'
-import { IconCalendar, IconCheck, IconChevron, IconClose, IconPhone } from '../ui/Icons'
+import { IconCalendar, IconCheck, IconChevron, IconClose, IconHeart, IconPhone } from '../ui/Icons'
+import { useSavedDishes } from '../SavedDishes'
+import SaveDishButton from '../ui/SaveDishButton'
 
 const DAYS_SHOWN = 14
 const MAX_DAYS = 60
 const occasions = ['Bữa tối thường ngày', 'Hẹn hò / Kỷ niệm', 'Sinh nhật', 'Tiếp khách / Đối tác', 'Họp mặt gia đình']
-const QUICK_PREORDER_IDS = ['wagyu', 'ribs', 'seabass', 'mousse']
+const QUICK_PREORDER_IDS = ['wagyu', 'ribs', 'salmon', 'mousse']
 
 type ServiceId = (typeof SERVICES)[number]['id']
 type Errors = Partial<Record<'name' | 'phone' | 'email' | 'time' | 'guests', string>>
@@ -132,8 +134,9 @@ export default function Reservation() {
 
   // Optional dish pre-order state
   const [preorderMap, setPreorderMap] = useState<Record<string, number>>({})
-  const [menuExpanded, setMenuExpanded] = useState(false)
-  const [preorderCat, setPreorderCat] = useState<MenuCategory>('main')
+  const { ids: savedIds } = useSavedDishes()
+  const [preorderCat, setPreorderView] = useState<MenuCategory | 'quick' | 'saved'>('quick')
+  const menuExpanded = preorderCat !== 'quick' && preorderCat !== 'saved'
 
   const [errors, setErrors] = useState<Errors>({})
   const [sending, setSending] = useState(false)
@@ -173,13 +176,16 @@ export default function Reservation() {
   const preorderTotal = useMemo(() => preorders.reduce((s, p) => s + p.price * p.qty, 0), [preorders])
   const hasExtraDetails = occasion !== occasions[0] || Boolean(email.trim() || note.trim())
 
-  const visiblePreorderDishes = useMemo(
-    () =>
-      menuExpanded
-        ? menu.filter((m) => m.category === preorderCat)
-        : QUICK_PREORDER_IDS.map((id) => menu.find((m) => m.id === id)!).filter(Boolean),
-    [menuExpanded, preorderCat],
-  )
+  const visiblePreorderDishes = useMemo(() => {
+    if (preorderCat === 'saved') return menu.filter((m) => savedIds.includes(m.id))
+    if (preorderCat === 'quick') return QUICK_PREORDER_IDS.map((id) => menu.find((m) => m.id === id)!).filter(Boolean)
+    return menu.filter((m) => m.category === preorderCat)
+  }, [preorderCat, savedIds])
+
+  const openPreorder = () => {
+    setPreorderView(savedIds.length ? 'saved' : 'quick')
+    setPreorderOpen(true)
+  }
 
   const adjustDish = (id: string, delta: number) => {
     setPreorderMap((prev) => {
@@ -215,7 +221,15 @@ export default function Reservation() {
         setServiceTab('dinner')
       }
       if (d.dishId) {
-        setPreorderMap((prev) => ({ ...prev, [d.dishId!]: Math.min(12, (prev[d.dishId!] ?? 0) + 1) }))
+        const dish = menu.find((item) => item.id === d.dishId)
+        if (dish) {
+          adjustDish(dish.id, 1)
+          setPreorderView(savedIds.includes(dish.id) ? 'saved' : dish.category)
+          setPreorderOpen(true)
+        }
+      }
+      if (d.showSaved) {
+        setPreorderView('saved')
         setPreorderOpen(true)
       }
       if (d.note) {
@@ -225,7 +239,7 @@ export default function Reservation() {
     }
     window.addEventListener(EVT_PREFILL_RESERVATION, onPrefill)
     return () => window.removeEventListener(EVT_PREFILL_RESERVATION, onPrefill)
-  }, [])
+  }, [savedIds])
 
   // Entrance
   useGSAP(
@@ -277,7 +291,7 @@ export default function Reservation() {
         { autoAlpha: 1, y: 0, duration: 0.28, stagger: 0.02, ease: 'power2.out', overwrite: true, clearProps: 'transform' },
       )
     },
-    { scope: root, dependencies: [menuExpanded, preorderCat] },
+    { scope: root, dependencies: [preorderCat, preorderOpen] },
   )
 
   // Confirmation card
@@ -490,6 +504,21 @@ export default function Reservation() {
                   <p className="form-text">
                     Vui lòng đặt trước giờ dùng bữa ít nhất 2 tiếng để bếp và lễ tân chuẩn bị chu đáo.
                   </p>
+                  {savedIds.length > 0 && (
+                    <button
+                      type="button"
+                      className="preorder-shortcut"
+                      aria-controls="preorder-panel"
+                      onClick={() => {
+                        openPreorder()
+                        scrollToTarget('preorder')
+                      }}
+                    >
+                      <IconHeart size={16} fill="currentColor" />
+                      Chọn từ {savedIds.length} món yêu thích
+                      <IconChevron dir="down" size={16} />
+                    </button>
+                  )}
                 </div>
 
                 {experience && (
@@ -679,13 +708,13 @@ export default function Reservation() {
                 </fieldset>
 
                 {/* OPTIONAL ACCORDION A: Pre-order Dish Tray */}
-                <div className={`accordion-block ${preorderOpen ? 'is-open' : ''}`}>
+                <div id="preorder" className={`accordion-block ${preorderOpen ? 'is-open' : ''}`}>
                   <button
                     type="button"
                     className="accordion-trigger"
                     aria-expanded={preorderOpen}
                     aria-controls="preorder-panel"
-                    onClick={() => setPreorderOpen((v) => !v)}
+                    onClick={() => preorderOpen ? setPreorderOpen(false) : openPreorder()}
                   >
                     <span className="accordion-title">
                       <span className="accordion-chevron" aria-hidden="true">
@@ -698,7 +727,12 @@ export default function Reservation() {
                       <span className="accordion-pill">
                         Đã chọn {preorderCount} món · {formatPrice(preorderTotal)}
                       </span>
-                    ) : (
+                    ) : savedIds.length > 0 && !preorderOpen ? (
+                      <span className="accordion-pill preorder-saved">
+                        <IconHeart size={15} fill="currentColor" />
+                        {savedIds.length} món yêu thích
+                      </span>
+                    ) : !preorderOpen && (
                       <span className="accordion-hint">Chuẩn bị sẵn theo giờ hẹn</span>
                     )}
                   </button>
@@ -706,18 +740,40 @@ export default function Reservation() {
                   <GsAccordion open={preorderOpen} id="preorder-panel">
                     <div className="preorder-box">
                       <div className="preorder-head">
-                        <p className="preorder-sub">
-                          Dành cho món nướng cần canh lửa lâu hoặc tráng miệng làm giới hạn mỗi ngày.
-                        </p>
+                        <button
+                          type="button"
+                          className="preorder-toggle preorder-saved"
+                          aria-pressed={preorderCat === 'saved'}
+                          onClick={() => setPreorderView('saved')}
+                        >
+                          <IconHeart size={15} fill={savedIds.length ? 'currentColor' : 'none'} />
+                          Yêu thích ({savedIds.length})
+                        </button>
                         <button
                           type="button"
                           className="preorder-toggle"
-                          onClick={() => setMenuExpanded((v) => !v)}
-                          aria-expanded={menuExpanded}
+                          aria-pressed={preorderCat === 'quick'}
+                          onClick={() => setPreorderView('quick')}
                         >
-                          {menuExpanded ? 'Thu gọn món gợi ý' : 'Xem thực đơn đầy đủ'}
+                          Gợi ý
+                        </button>
+                        <button
+                          type="button"
+                          className="preorder-toggle"
+                          aria-pressed={menuExpanded}
+                          onClick={() => !menuExpanded && setPreorderView('main')}
+                        >
+                          Thực đơn
                         </button>
                       </div>
+
+                      {preorderCat === 'saved' && (
+                        <p className="preorder-sub" role="status">
+                          {savedIds.length
+                            ? 'Nhấn “+ Chọn” để thêm món yêu thích vào đơn đặt trước.'
+                            : 'Bạn chưa lưu món nào. Nhấn tim trên món trong Gợi ý hoặc Thực đơn để lưu vào đây.'}
+                        </p>
+                      )}
 
                       {menuExpanded && (
                         <div className="preorder-cats" role="tablist" aria-label="Nhóm món đặt trước">
@@ -730,7 +786,7 @@ export default function Reservation() {
                                 role="tab"
                                 aria-selected={preorderCat === c.id}
                                 className={`preorder-cat ${preorderCat === c.id ? 'is-active' : ''}`}
-                                onClick={() => setPreorderCat(c.id as MenuCategory)}
+                                onClick={() => setPreorderView(c.id as MenuCategory)}
                               >
                                 {c.label}
                               </button>
@@ -743,7 +799,10 @@ export default function Reservation() {
                           const qty = preorderMap[dish.id] ?? 0
                           return (
                             <div key={dish.id} className={`preorder-card ${qty > 0 ? 'is-picked' : ''}`}>
-                              <img src={dish.image} width="64" height="64" loading="lazy" alt={dish.name} className="preorder-thumb" />
+                              <div className="preorder-photo">
+                                <img src={dish.image} width="64" height="64" loading="lazy" alt="" className="preorder-thumb" />
+                                <SaveDishButton dish={dish} />
+                              </div>
                               <div className="preorder-info">
                                 <p className="preorder-name">{dish.name}</p>
                                 <span className="preorder-price">{formatPrice(dish.price)}</span>
@@ -789,6 +848,7 @@ export default function Reservation() {
                             <span>Tạm tính món đặt trước:</span>
                             <strong>{formatPriceFull(preorderTotal)}</strong>
                           </div>
+                          <p className="preorder-sub">{priceNote}</p>
                         </div>
                       )}
                     </div>

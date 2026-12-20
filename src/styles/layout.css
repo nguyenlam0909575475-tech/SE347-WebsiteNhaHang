@@ -140,10 +140,19 @@
 
 .header.active {
   padding-block: 14px;
+  border-color: var(--white-alpha-10);
+}
+
+/* Keep the header blur separate so dropdowns can sample the page behind them. */
+.header.active::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   background-color: hsla(0, 0%, 9%, 0.86);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  border-color: var(--white-alpha-10);
 }
 
 .header.hide { transform: translateY(-100%); }
@@ -161,6 +170,37 @@
 
 .navbar-desktop { display: none; }
 .header-cta { display: none; }
+
+.nav-row {
+  display: flex;
+  align-items: center;
+}
+
+.nav-row > a { flex: 1; }
+.nav-group { position: relative; }
+.nav-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--gold-crayola);
+}
+.nav-toggle svg { transition: transform 200ms ease; }
+.nav-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.nav-submenu[hidden] { display: none; }
+.nav-submenu { padding: 0 0 12px 16px; }
+.nav-submenu a {
+  display: block;
+  padding: 10px 14px;
+  color: hsl(35, 15%, 88%);
+  font-size: 1.4rem;
+  line-height: 1.6;
+  transition: background-color 180ms, color 180ms;
+}
+.nav-submenu a:is(:hover, :focus-visible) {
+  color: var(--gold-crayola);
+  background: hsla(38, 61%, 73%, 0.1);
+}
 
 .nav-open-btn {
   padding: 12px;
@@ -196,7 +236,40 @@
 
   .navbar-desktop-list {
     display: flex;
-    gap: 34px;
+    gap: clamp(14px, 1.45vw, 26px);
+  }
+
+  .nav-group .nav-toggle { width: 22px; }
+  .nav-group .nav-row { white-space: nowrap; }
+  .nav-group:hover .navbar-desktop-link { color: var(--gold-crayola); }
+  .nav-group .nav-submenu {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    translate: -50% 0;
+    min-width: 232px;
+    width: max-content;
+    padding: 8px;
+    background: rgb(8 7 6 / 42%);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+    border: 1px solid hsla(38, 61%, 73%, 0.26);
+    border-top: 2px solid var(--gold-crayola);
+    box-shadow: 0 12px 28px rgb(0 0 0 / 24%);
+  }
+  .nav-group .nav-submenu a {
+    color: white;
+    text-shadow: 0 1px 3px black, 0 0 8px rgb(0 0 0 / 80%);
+  }
+  .nav-group .nav-submenu a:is(:hover, :focus-visible) {
+    color: var(--gold-crayola);
+    background: rgb(0 0 0 / 42%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .nav-group .nav-submenu { animation: navReveal 200ms ease-out; }
+  }
+  @keyframes navReveal {
+    from { opacity: 0; transform: translateY(-5px); }
   }
 
   .navbar-desktop-link {
@@ -340,31 +413,18 @@
   color: var(--gold-deep);
 }
 
-/* ============ FOOTER (Grilli — bright full-bleed herbs & skewers backdrop) ============ */
+/* ============ FOOTER ============ */
 .footer {
-  position: relative;
   color: var(--white);
-  padding-block-end: 44px;
-  background-position: right center;
+  background: var(--smoky-black-1);
+  padding-block: 24px 44px;
 }
 
-.footer::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    hsla(30, 8%, 7%, 0.52) 0%,
-    transparent 16%,
-    transparent 86%,
-    hsla(0, 0%, 0%, 0.34) 100%
-  );
-  z-index: -1;
+.footer-top {
+  display: grid;
+  gap: 24px;
+  margin-block-end: 32px;
 }
-
-.footer .grid-list { display: grid; gap: 50px; }
-
-.footer-top { margin-block-end: 60px; }
 
 .footer-brand {
   position: relative;
@@ -466,9 +526,10 @@
 .form-msg.err { color: var(--danger); }
 
 .footer-list {
-  display: grid;
-  gap: 18px;
-  align-content: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 28px;
 }
 
 .footer-link {
@@ -596,19 +657,4 @@
     flex-shrink: 0;
     padding-inline: 28px;
   }
-}
-
-@media (min-width: 992px) {
-  .footer .grid-list {
-    grid-template-columns: 0.45fr 1fr 0.45fr;
-    align-items: center;
-  }
-
-  .footer-brand {
-    order: 2;
-    padding: 76px 52px;
-  }
-
-  .footer-list:first-of-type { order: 1; }
-  .footer-list:last-of-type { order: 3; }
 }

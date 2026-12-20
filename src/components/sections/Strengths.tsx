@@ -65,7 +65,7 @@ export default function Strengths() {
   )
 
   return (
-    <section ref={root} className="section features text-center" aria-labelledby="strengths-title">
+    <section ref={root} id="strengths" className="section features text-center" aria-labelledby="strengths-title">
       <div className="container">
         <SectionHead
           subtitle="Vì sao chọn Grilli"

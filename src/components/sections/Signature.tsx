@@ -1,12 +1,48 @@
 ﻿import { useRef, useState } from 'react'
 import { signatureDishes } from '../../data/content'
 import { formatPriceFull } from '../../data/menu'
-import { gsap, SplitText, useGSAP, MQ, prefersReducedMotion, type ScrollTrigger } from '../../lib/gsap'
-import { scrollToTarget } from '../../lib/scroll'
+import { gsap, SplitText, useGSAP, MQ, prefersReducedMotion } from '../../lib/gsap'
+import { getLenis } from '../../lib/scroll'
 import { openMenuItem } from '../../lib/events'
+import { IconArrowRight, IconWine } from '../ui/Icons'
+import SaveDishButton from '../ui/SaveDishButton'
 
 const ARC_R = 118
 const ARC_CIRC = 2 * Math.PI * ARC_R
+
+// The margins use normal page scroll. Only the center can advance the dish timeline.
+function bindDishWheel(section: HTMLElement, advance: (delta: number) => boolean, settle: () => void) {
+  const text = section.querySelector<HTMLElement>('.sig-copy-stack')!
+  const plate = section.querySelector<HTMLElement>('.sig-plate-box')!
+
+  function onWheel(event: WheelEvent) {
+    const lenis = getLenis()
+    if (!lenis || lenis.isStopped || lenis.isLocked || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+        event.shiftKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+
+    if (event.clientX < text.getBoundingClientRect().left || event.clientX > plate.getBoundingClientRect().right) {
+      settle()
+      return
+    }
+
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1
+    const delta = event.deltaY * unit * lenis.options.wheelMultiplier
+    const top = Math.round(section.getBoundingClientRect().top + window.scrollY)
+    const distance = top - lenis.targetScroll
+    // SplitText releases its lines above us after a navigation jump. Allow for
+    // that small layout shift, then realign the scene on the first wheel event.
+    const aligned = Math.abs(distance) <= 12
+    if (!aligned && (distance * delta < 0 || Math.abs(distance) > Math.abs(delta))) return
+    if (!advance(aligned ? delta : delta - distance)) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    if (distance) lenis.scrollTo(top, { programmatic: false, lerp: lenis.options.lerp })
+  }
+
+  section.addEventListener('wheel', onWheel, { passive: false })
+  return () => section.removeEventListener('wheel', onWheel)
+}
 
 /**
  * Signature dishes showcase:
@@ -16,9 +52,7 @@ const ARC_CIRC = 2 * Math.PI * ARC_R
  */
 export default function Signature() {
   const root = useRef<HTMLElement>(null)
-  const st = useRef<ScrollTrigger | null>(null)
-  const labels = useRef<number[]>([])
-  const tlRef = useRef<gsap.core.Timeline | null>(null)
+  const selectDesktop = useRef<((index: number) => void) | null>(null)
   const [active, setActive] = useState(0)
   const n = signatureDishes.length
 
@@ -31,8 +65,32 @@ export default function Signature() {
         const headSplit = SplitText.create(q('#signature-title')[0], { type: 'lines', mask: 'lines' })
         gsap
           .timeline({ scrollTrigger: { trigger: root.current, start: 'top 78%', once: true } })
-          .from(q('.sig-head .section-subtitle'), { y: 14, autoAlpha: 0, duration: 0.6, ease: 'power3.out' })
+          .from(q('.sig-head .section-subtitle, .sig-scroll-hint'), { y: 14, autoAlpha: 0, duration: 0.6, ease: 'power3.out' })
           .from(headSplit.lines, { yPercent: 110, autoAlpha: 0, stagger: 0.1, duration: 0.85, ease: 'expo.out' }, 0.1)
+
+        // Reveal the wrappers once, independently of the timeline that switches dishes.
+        const copy = q('.sig-copy-stack')[0]
+        gsap.from(copy, {
+          y: 22,
+          autoAlpha: 0,
+          duration: 1.05,
+          ease: 'sine.out',
+          scrollTrigger: { trigger: copy, start: 'top 87%', once: true },
+        })
+        gsap.from(q('.sig-plate-box'), {
+          scale: 0.92,
+          autoAlpha: 0,
+          duration: 1.15,
+          ease: 'sine.out',
+          scrollTrigger: { trigger: q('.sig-plate-col')[0], start: 'top 87%', once: true },
+        })
+        gsap.from(q('.sig-nav'), {
+          y: 12,
+          autoAlpha: 0,
+          duration: 0.75,
+          ease: 'sine.out',
+          scrollTrigger: { trigger: q('.sig-nav')[0], start: 'top bottom', once: true },
+        })
         return () => headSplit.revert()
       })
 
@@ -51,36 +109,17 @@ export default function Signature() {
         )
         gsap.set(arc, { strokeDashoffset: ARC_CIRC * (1 - 1 / n) })
 
-        const tl = gsap.timeline({
-          defaults: { ease: 'power2.inOut' },
-          scrollTrigger: {
-            trigger: root.current,
-            start: 'top top',
-            end: () => `+=${window.innerHeight * (n - 1) * 0.95}`,
-            pin: true,
-            scrub: 0.8,
-            invalidateOnRefresh: true,
-            onUpdate: (self) => {
-              const t = self.progress * tl.duration()
-              let idx = 0
-              labels.current.forEach((l, i) => {
-                if (t >= l - 0.55) idx = i
-              })
-              setActive((prev) => (prev === idx ? prev : idx))
-            },
-          },
-        })
-
-        labels.current = []
+        const tl = gsap.timeline({ paused: true, defaults: { ease: 'power2.inOut' } })
+        const labels: number[] = []
         for (let i = 0; i < n; i++) {
           tl.addLabel(`s${i}`)
-          labels.current.push(tl.duration())
+          labels.push(tl.duration())
           tl.to({}, { duration: 0.45 })
           if (i === n - 1) break
           tl.to(copies[i].querySelectorAll('.sig-anim'), {
             y: -28,
             autoAlpha: 0,
-            stagger: 0.025,
+            stagger: { amount: 0.1 },
             duration: 0.34,
             ease: 'power2.in',
           })
@@ -91,30 +130,58 @@ export default function Signature() {
             .to(arc, { strokeDashoffset: ARC_CIRC * (1 - (i + 2) / n), duration: 0.9 }, '<')
             .to(
               copies[i + 1].querySelectorAll('.sig-anim'),
-              { y: 0, autoAlpha: 1, stagger: 0.045, duration: 0.44, ease: 'power3.out' },
+              { y: 0, autoAlpha: 1, stagger: { amount: 0.18 }, duration: 0.44, ease: 'power3.out' },
               '<0.38',
             )
         }
 
-        tlRef.current = tl
-        st.current = tl.scrollTrigger ?? null
-
-        gsap.from(q('.sig-plate-box'), {
-          scale: 0.88,
-          autoAlpha: 0,
-          duration: 1.15,
-          ease: 'expo.out',
-          scrollTrigger: { trigger: root.current, start: 'top 72%', once: true },
+        // Keep the playhead independent of page position so returning preserves the dish.
+        const duration = tl.duration()
+        const playhead = { time: 0 }
+        let target = 0
+        let current = 0
+        const scrub = gsap.quickTo(playhead, 'time', {
+          duration: 0.8,
+          ease: 'power2.out',
+          onUpdate: () => {
+            tl.time(playhead.time)
+            let index = 0
+            labels.forEach((time, i) => {
+              if (playhead.time >= time - 0.55) index = i
+            })
+            if (index !== current) {
+              current = index
+              setActive(index)
+            }
+          },
         })
+        const select = (index: number) => {
+          target = index === n - 1 ? duration : labels[index]
+          scrub(target)
+        }
+        selectDesktop.current = select
+        const advance = (delta: number) => {
+          const range = window.innerHeight * (n - 1) * 0.95
+          const next = gsap.utils.clamp(0, duration, target + delta * duration / range)
+          if (next === target) return false
+          target = next
+          scrub(target)
+          return true
+        }
+        const settle = () => {
+          // Finish a partial transition on the visible dish when leaving via a margin.
+          if (target !== duration && !labels.includes(target)) select(current)
+        }
+        const unbind = bindDishWheel(root.current!, advance, settle)
 
         return () => {
-          st.current = null
-          tlRef.current = null
+          unbind()
+          selectDesktop.current = null
           setActive(0)
         }
       })
 
-      mm.add(MQ.mobile, () => {
+      mm.add(`${MQ.mobile}, ${MQ.reduced}`, () => {
         const media = q('.sig-media-item')
         const copies = q('.sig-copy')
         gsap.set(media[0], { autoAlpha: 1, clipPath: 'circle(72% at 50% 50%)' })
@@ -148,14 +215,8 @@ export default function Signature() {
   })
 
   const goTo = (i: number) => {
-    const s = st.current
-    const tl = tlRef.current
-    if (!s || !tl) {
-      switchMobile(i)
-      return
-    }
-    const pos = s.start + (s.end - s.start) * (labels.current[i] / tl.duration())
-    scrollToTarget(Math.ceil(pos) + 2)
+    if (selectDesktop.current) selectDesktop.current(i)
+    else switchMobile(i)
   }
 
   return (
@@ -164,9 +225,17 @@ export default function Signature() {
         <div className="sig-head">
           <p className="section-subtitle left">Món đặc trưng</p>
           <h2 id="signature-title" className="title-2 sig-head-title">
-            Bốn món làm nên tên tuổi bếp than
+            Dấu ấn ẩm thực Grilli
           </h2>
         </div>
+
+        <p className="sig-scroll-hint">
+          <svg width="16" height="21" viewBox="0 0 16 21" fill="none" stroke="currentColor" aria-hidden="true">
+            <rect x="1.5" y="1" width="13" height="19" rx="6.5" />
+            <path d="M8 5v4" strokeWidth="1.5" strokeLinecap="round" />
+          </svg>
+          Cuộn để đổi món · Cuộn ở hai lề để bỏ qua
+        </p>
 
         <div className="sig-copy-stack">
           {signatureDishes.map((d, i) => {
@@ -194,21 +263,26 @@ export default function Signature() {
                   ))}
                 </ul>
 
+                <p className="sig-pairing sig-anim">
+                  <IconWine size={20} />
+                  <span>Vang gợi ý</span>
+                  <strong>{d.wine}</strong>
+                </p>
+
                 <div className="sig-bottom sig-anim">
                   <div className="sig-price-block">
-                    <span className="sig-price-label">Giá phục vụ</span>
+                    <span className="sig-price-label">Giá món</span>
                     <span className="sig-price">{formatPriceFull(d.price)}</span>
                   </div>
+                  <SaveDishButton dish={d} tabIndex={isActive ? 0 : -1} />
                   <button
                     type="button"
                     className="sig-detail-btn"
                     tabIndex={isActive ? 0 : -1}
                     onClick={() => openMenuItem(d.id)}
                   >
-                    <span>Xem chi tiết món</span>
-                    <span className="sig-detail-arrow" aria-hidden="true">
-                      →
-                    </span>
+                    <span>Xem chi tiết</span>
+                    <IconArrowRight className="sig-detail-arrow" />
                   </button>
                 </div>
               </article>

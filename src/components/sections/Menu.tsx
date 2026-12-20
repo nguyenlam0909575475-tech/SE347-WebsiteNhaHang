@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { categories, menu, tagLabels, formatPrice, type MenuCategory, type MenuItem, type MenuTag } from '../../data/menu'
-import { gsap, Flip, ScrollTrigger, SplitText, useGSAP, MQ, prefersReducedMotion } from '../../lib/gsap'
-import { EVT_OPEN_MENU_ITEM } from '../../lib/events'
+import { categories, menu, tagLabels, formatPrice, priceNote, type MenuCategory, type MenuItem, type MenuTag } from '../../data/menu'
+import { site } from '../../data/site'
+import { gsap, Flip, ScrollTrigger, useGSAP, MQ, prefersReducedMotion } from '../../lib/gsap'
+import { EVT_MENU_VIEW, EVT_OPEN_MENU_ITEM, prefillReservation } from '../../lib/events'
+import { scrollToTarget } from '../../lib/scroll'
+import { useSavedDishes } from '../SavedDishes'
+import SaveDishButton from '../ui/SaveDishButton'
 import SectionHead from '../ui/SectionHead'
 import MenuDetail from '../ui/MenuDetail'
+import DishRating from '../ui/DishRating'
+import { IconArrowRight, IconHeart } from '../ui/Icons'
 
 type Filter = 'all' | MenuCategory
 const filterTags: MenuTag[] = ['signature', 'vegetarian', 'spicy', 'gluten-free']
+const cardTagLabels = { ...tagLabels, vegetarian: 'Chay', new: 'Mới', signature: 'Đặc trưng' }
 
 /**
  * Interactive menu:
@@ -17,14 +24,17 @@ const filterTags: MenuTag[] = ['signature', 'vegetarian', 'spicy', 'gluten-free'
 export default function Menu() {
   const root = useRef<HTMLElement>(null)
   const [filter, setFilter] = useState<Filter>('all')
-  const [tag, setTag] = useState<MenuTag | null>(null)
+  const [tag, setTag] = useState<MenuTag | 'saved' | null>(null)
+  const { ids: savedIds } = useSavedDishes()
   const [openItem, setOpenItem] = useState<MenuItem | null>(null)
   const flipState = useRef<Flip.FlipState | null>(null)
   const prevHeight = useRef<number | null>(null)
   const lastTrigger = useRef<HTMLElement | null>(null)
   const batchTriggers = useRef<ScrollTrigger[]>([])
 
-  const visible = (item: MenuItem) => (filter === 'all' || item.category === filter) && (!tag || item.tags.includes(tag))
+  const visible = (item: MenuItem) =>
+    (filter === 'all' || item.category === filter) &&
+    (tag === 'saved' ? savedIds.includes(item.id) : !tag || item.tags.includes(tag))
   const count = menu.filter(visible).length
 
   const { contextSafe } = useGSAP(
@@ -32,13 +42,7 @@ export default function Menu() {
       const q = gsap.utils.selector(root)
       const mm = gsap.matchMedia()
       mm.add(MQ.motion, () => {
-        const headSplit = SplitText.create(q('#menu-title')[0], { type: 'lines', mask: 'lines' })
-        gsap
-          .timeline({ scrollTrigger: { trigger: q('.section-head')[0], start: 'top 82%', once: true } })
-          .from(q('.section-head .section-subtitle'), { y: 14, autoAlpha: 0, duration: 0.55, ease: 'power3.out' })
-          .from(headSplit.lines, { yPercent: 110, autoAlpha: 0, duration: 0.85, ease: 'expo.out' }, 0.08)
-          .from(q('.section-head .section-text'), { y: 16, autoAlpha: 0, duration: 0.65, ease: 'power3.out' }, 0.22)
-
+        // SectionHead owns the heading and intro animation.
         gsap.from(q('.menu-controls'), {
           y: 22,
           autoAlpha: 0,
@@ -97,7 +101,6 @@ export default function Menu() {
         })
 
         return () => {
-          headSplit.revert()
           batchTriggers.current.forEach((t) => t.kill())
           batchTriggers.current = []
         }
@@ -181,6 +184,10 @@ export default function Menu() {
   )
 
   const captureThen = contextSafe((fn: () => void) => {
+    if (prefersReducedMotion()) {
+      fn()
+      return
+    }
     // Settle any pending scroll-batch reveals immediately so Flip captures clean resting boxes
     if (batchTriggers.current.length) {
       batchTriggers.current.forEach((t) => t.kill())
@@ -196,6 +203,19 @@ export default function Menu() {
     flipState.current = Flip.getState(cards)
     fn()
   })
+
+  useEffect(() => {
+    const showView = (event: Event) => {
+      const next = (event as CustomEvent<string>).detail === 'saved-dishes' ? 'saved' : null
+      if (filter === 'all' && tag === next) return
+      captureThen(() => {
+        setFilter('all')
+        setTag(next)
+      })
+    }
+    window.addEventListener(EVT_MENU_VIEW, showView)
+    return () => window.removeEventListener(EVT_MENU_VIEW, showView)
+  }, [filter, tag, captureThen])
 
   // Delegated cursor spotlight coordinates on hovered `.menu-card`
   const onGridPointerMove = (e: PointerEvent<HTMLUListElement>) => {
@@ -226,7 +246,7 @@ export default function Menu() {
         <SectionHead
           subtitle="Thực đơn chính"
           title={<span id="menu-title">Món ngon từ lửa than</span>}
-          text="Giá đã gồm VAT, chưa gồm 5% phí phục vụ. Chạm vào từng món để xem chi tiết nguyên liệu, lưu ý dị ứng và rượu vang gợi ý dùng kèm."
+          text="Chọn món để xem nguyên liệu và lưu ý dị ứng. Nhấn trái tim để lưu những món bạn muốn thử khi đặt bàn."
         />
 
         <div className="menu-controls">
@@ -247,6 +267,19 @@ export default function Menu() {
           </div>
 
           <div className="menu-tags" aria-label="Lọc theo đặc điểm">
+            <button
+              type="button"
+              id="saved-dishes"
+              className={`menu-tag menu-saved ${tag === 'saved' ? 'is-active' : ''}`}
+              aria-pressed={tag === 'saved'}
+              onClick={() => captureThen(() => {
+                setFilter('all')
+                setTag(tag === 'saved' ? null : 'saved')
+              })}
+            >
+              <IconHeart size={16} fill={savedIds.length ? 'currentColor' : 'none'} />
+              Đã lưu ({savedIds.length})
+            </button>
             {filterTags.map((t) => (
               <button
                 key={t}
@@ -284,31 +317,30 @@ export default function Menu() {
                     <span className="price">{formatPrice(item.price)}</span>
                   </div>
                   <p className="card-text">{item.short}</p>
-                  <div className="card-foot">
-                    {item.tags.length > 0 ? (
-                      <ul className="card-tags" aria-label="Đặc điểm">
-                        {item.tags.map((t) => (
-                          <li key={t} className={`badge badge-${t}`}>
-                            {tagLabels[t]}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <span />
-                    )}
-                    <span className="card-more" aria-hidden="true">
-                      Chi tiết →
-                    </span>
-                  </div>
+                </div>
+                <div className="card-foot">
+                  {item.tags.length > 0 && (
+                    <ul className="card-tags" aria-label="Đặc điểm">
+                      {item.tags.map((t) => (
+                        <li key={t} className={`badge badge-${t}`}>
+                          {cardTagLabels[t]}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <DishRating rating={item.rating} />
                 </div>
               </button>
+              <SaveDishButton dish={item} />
             </li>
           ))}
         </ul>
 
         {count === 0 && (
           <p className="menu-empty">
-            Chưa có món nào khớp cả hai bộ lọc này.{' '}
+            {tag === 'saved'
+              ? savedIds.length ? 'Bạn chưa lưu món nào trong nhóm này.' : 'Nhấn trái tim bên cạnh món bạn muốn thử để lưu vào đây.'
+              : 'Chưa có món nào khớp với bộ lọc.'}{' '}
             <button
               type="button"
               className="btn-text hover-underline"
@@ -324,8 +356,22 @@ export default function Menu() {
           </p>
         )}
 
+        {tag === 'saved' && savedIds.length > 0 && (
+          <button
+            type="button"
+            className="menu-saved-reserve btn-text hover-underline"
+            onClick={() => {
+              prefillReservation({ showSaved: true })
+              scrollToTarget('reservation')
+            }}
+          >
+            Chọn món đã lưu khi đặt bàn <IconArrowRight />
+          </button>
+        )}
+
         <p className="menu-text text-center">
-          Bếp mở lửa hai ca mỗi ngày: <span className="span">11:00 – 14:00</span> và <span className="span">17:30 – 22:00</span> · Giá trên thực đơn chưa bao gồm VAT.
+          Giờ phục vụ hằng ngày · <span className="span">{site.hours[0].value}</span> và <span className="span">{site.hours[1].value}</span>.<br />
+          {priceNote}
         </p>
       </div>
 
@@ -340,7 +386,12 @@ export default function Menu() {
         item={openItem}
         onClose={() => {
           setOpenItem(null)
-          requestAnimationFrame(() => lastTrigger.current?.focus())
+          requestAnimationFrame(() => {
+            const trigger = lastTrigger.current
+            const fallback = root.current?.querySelector<HTMLButtonElement>('.menu-saved')
+            const target = trigger?.getClientRects().length ? trigger : fallback
+            target?.focus({ preventScroll: true })
+          })
         }}
       />
     </section>

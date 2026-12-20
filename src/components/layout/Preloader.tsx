@@ -6,14 +6,6 @@ type Props = { onDone: () => void }
 const MIN_MS = 950
 const MAX_MS = 2200
 
-function waitForImage(src: string) {
-  return new Promise<void>((resolve) => {
-    const img = new Image()
-    img.onload = img.onerror = () => resolve()
-    img.src = src
-  })
-}
-
 /**
  * Grilli's gold preloader (spinning ring + outlined wordmark) with a real
  * percentage, the way Dialed Coffee masks its start-up. It waits for fonts and
@@ -40,8 +32,11 @@ export default function Preloader({ onDone }: Props) {
         document.fonts.load('500 48px "Cormorant Garamond"'),
         document.fonts.load('400 16px "Be Vietnam Pro"'),
       ]).then(() => undefined),
-      waitForImage('images/hero-1.webp'),
-      waitForImage('images/hero-2.webp'),
+      // Wait for the image chosen by <picture> for this viewport.
+      ...Array.from(
+        document.querySelectorAll<HTMLImageElement>('.hero-bgs img[loading="eager"]'),
+        (image) => image.decode().catch(() => undefined),
+      ),
     ]
     let finished = 0
     tasks.forEach((t) =>

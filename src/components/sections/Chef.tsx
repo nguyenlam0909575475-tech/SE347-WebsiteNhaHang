@@ -1,12 +1,14 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { chef } from '../../data/content'
 import { gsap, SplitText, useGSAP, MQ, prefersReducedMotion } from '../../lib/gsap'
+import { scrollToTarget } from '../../lib/scroll'
+import { IconArrowRight } from '../ui/Icons'
 
 /**
  * Meet the Chef:
  * - Rising-flame curtain reveal + opposite-direction gold frame scrub + interactive 3D firelight tilt on photo
  * - Word-by-word scrubbed quote illumination
- * - Dedicated masked line reveal on `.chef-bio` ("Hơn 18 năm đứng bếp...")
+ * - Masked line reveal on the biography and principles
  * - Progressive scroll-linked rail + diamond nodes lighting up Principles 01, 02, 03 as the reader scrolls
  */
 export default function Chef() {
@@ -28,8 +30,6 @@ export default function Chef() {
         // 1. Header + Quote word-by-word scrubbed illumination
         const nameSplit = SplitText.create(q('#chef-title')[0], { type: 'lines', mask: 'lines' })
         const quoteSplit = SplitText.create(q('.chef-quote p')[0], { type: 'words' })
-        const bioSplit = SplitText.create(q('.chef-bio')[0], { type: 'lines', mask: 'lines' })
-        const principleSplits = q('.principle-text').map((el) => SplitText.create(el, { type: 'lines', mask: 'lines' }))
 
         gsap
           .timeline({ scrollTrigger: { trigger: q('.chef-meta')[0], start: 'top 82%', once: true } })
@@ -68,7 +68,7 @@ export default function Chef() {
             0.32,
           )
           .from(q('.chef-photo-inner img'), { scale: 1.22, duration: 1.65, ease: 'expo.out' }, 0.05)
-          .from(q('.chef-frame'), { x: -26, y: 26, autoAlpha: 0, duration: 0.95, ease: 'power3.out' }, 0.45)
+          .from(q('.chef-frame'), { x: -26, autoAlpha: 0, duration: 0.95, ease: 'power3.out' }, 0.45)
           .from(q('.chef-caption'), { y: 14, autoAlpha: 0, duration: 0.7, ease: 'power3.out' }, 0.7)
 
         gsap.fromTo(
@@ -98,25 +98,33 @@ export default function Chef() {
           frameY: gsap.quickTo(frameInner, 'y', { duration: 0.55, ease: 'power3.out' }),
         }
 
-        // 3. Dedicated masked line reveal on `.chef-bio` ("Hơn 18 năm đứng bếp...")
-        gsap.from(bioSplit.lines, {
-          yPercent: 110,
-          autoAlpha: 0,
-          stagger: 0.09,
-          duration: 0.82,
-          ease: 'expo.out',
-          scrollTrigger: { trigger: q('.chef-bio')[0], start: 'top 86%', once: true },
+        // Recalculate line breaks as fonts load or the column changes width.
+        const textSplits = q('.chef-bio, .principle-text').map((el) => {
+          const principle = el.closest('.principle')
+          return SplitText.create(el, {
+            type: 'lines',
+            mask: 'lines',
+            autoSplit: true,
+            onSplit: (split) => gsap.from(split.lines, {
+              yPercent: 110,
+              autoAlpha: 0,
+              stagger: principle ? 0.06 : 0.09,
+              duration: principle ? 0.72 : 0.82,
+              delay: principle ? 0.16 : 0,
+              ease: principle ? 'power3.out' : 'expo.out',
+              scrollTrigger: { trigger: principle ?? el, start: principle ? 'top 88%' : 'top 86%', once: true },
+              onComplete: () => split.revert(),
+            }),
+          })
         })
 
         // 4. Individual scroll-triggered entrance + scrubbed rail lighting up 01, 02, 03
-        q('.principle').forEach((item, idx) => {
+        q('.principle').forEach((item) => {
           const el = item as HTMLElement
-          const lines = principleSplits[idx]?.lines ?? []
           gsap
             .timeline({ scrollTrigger: { trigger: el, start: 'top 88%', once: true } })
             .from(el.querySelector('.principle-num'), { y: 18, autoAlpha: 0, duration: 0.6, ease: 'expo.out' })
             .from(el.querySelector('.principle-title'), { x: 14, autoAlpha: 0, duration: 0.6, ease: 'power3.out' }, 0.08)
-            .from(lines, { yPercent: 105, autoAlpha: 0, stagger: 0.06, duration: 0.72, ease: 'power3.out' }, 0.16)
         })
 
         gsap.fromTo(
@@ -139,17 +147,10 @@ export default function Chef() {
           },
         )
 
-        gsap.to(q('.shape-chef'), {
-          y: -80,
-          ease: 'none',
-          scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'bottom top', scrub: true },
-        })
-
         return () => {
           nameSplit.revert()
           quoteSplit.revert()
-          bioSplit.revert()
-          principleSplits.forEach((s) => s.revert())
+          textSplits.forEach((s) => s.revert())
           tiltFns.current = null
         }
       })
@@ -191,10 +192,10 @@ export default function Chef() {
               <div className="chef-photo-parallax">
                 <img
                   src={chef.image}
-                  width="1000"
-                  height="1500"
+                  width="1100"
+                  height="1955"
                   loading="lazy"
-                  alt={`Khu bếp than rực lửa của bếp trưởng ${chef.name}`}
+                  alt="Ngọn lửa bùng lên giữa làn khói trên vỉ nướng trong bếp Grilli"
                   className="img-cover"
                 />
               </div>
@@ -222,7 +223,7 @@ export default function Chef() {
 
           <p className="section-text chef-bio">{chef.bio}</p>
 
-          <ol className="principles">
+          <ol id="principles" className="principles" aria-label="Triết lý ẩm thực">
             <span className="principles-rail" aria-hidden="true">
               <span className="principles-rail-fill" />
             </span>
@@ -240,11 +241,17 @@ export default function Chef() {
               )
             })}
           </ol>
+          <a
+            className="chef-table-link btn-text hover-underline"
+            href="#chef-table"
+            onClick={(event) => {
+              event.preventDefault()
+              scrollToTarget('chef-table')
+            }}
+          >
+            Trải nghiệm quầy bếp mở <IconArrowRight />
+          </a>
         </div>
-      </div>
-
-      <div className="shape-wrap shape-chef" aria-hidden="true">
-        <img src="images/grilli/shape-9.png" width="351" height="462" loading="lazy" alt="" className="shape-photo move-anim" />
       </div>
     </section>
   )

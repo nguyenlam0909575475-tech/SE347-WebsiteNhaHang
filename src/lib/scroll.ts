@@ -35,18 +35,25 @@ export function lockScroll(locked: boolean) {
   document.documentElement.classList.toggle('is-locked', locked)
 }
 
-export function scrollToTarget(target: string | number, immediate = false) {
+export function scrollToTarget(target: string | number, immediate = false, onComplete?: () => void) {
   if (typeof target === 'string') {
-    const el = document.getElementById(target.replace('#', ''))
+    const id = target.replace('#', '')
+    const el = document.getElementById(id)
     if (!el) return
+    // The full-screen scenes reserve header space and handle input at top: 0.
+    const offset = ['home', 'signature', 'experience'].includes(id) ? 0 : HEADER_OFFSET
     if (lenis) {
-      lenis.scrollTo(el, { offset: target === 'home' ? 0 : -HEADER_OFFSET + 10, duration: 1.4, immediate })
+      lenis.scrollTo(el, { offset: -offset, duration: 1.4, immediate, onComplete })
     } else {
-      const y = el.getBoundingClientRect().top + window.scrollY - (target === 'home' ? 0 : HEADER_OFFSET - 10)
+      const y = el.getBoundingClientRect().top + window.scrollY - offset
       window.scrollTo({ top: y, behavior: immediate || prefersReducedMotion() ? 'auto' : 'smooth' })
+      onComplete?.()
     }
     return
   }
-  if (lenis) lenis.scrollTo(target, { duration: 1.4, immediate })
-  else window.scrollTo({ top: target, behavior: immediate ? 'auto' : 'smooth' })
+  if (lenis) lenis.scrollTo(target, { duration: 1.4, immediate, onComplete })
+  else {
+    window.scrollTo({ top: target, behavior: immediate || prefersReducedMotion() ? 'auto' : 'smooth' })
+    onComplete?.()
+  }
 }

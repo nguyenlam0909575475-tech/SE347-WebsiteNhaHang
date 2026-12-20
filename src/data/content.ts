@@ -1,89 +1,80 @@
+import { menu } from './menu'
+
 export const story = {
   subtitle: 'Câu chuyện của Grilli',
-  title: ['Bắt đầu từ một', 'chiếc lò than ở Linh Trung'],
+  title: 'Hành trình giữ lửa',
   paragraphs: [
-    'Năm 2012, anh Khôi mở quán nướng nhỏ chỉ vỏn vẹn sáu chiếc bàn ngay đầu hẻm, phục vụ sinh viên và anh chị em khu chế xuất. Thực đơn ngày ấy chỉ có sườn non, gà ta và vài xiên thịt ướp sả.',
-    'Mười bốn năm sau, quán nhỏ đã thành nhà hàng hai tầng ấm cúng, nhưng căn bếp vẫn giữ bếp than nhãn và thói quen đi chợ lúc 5 giờ sáng. Từng phần ăn đều được nướng mới ngay khi khách gọi, tuyệt đối không nướng sẵn.',
+    'Niềm đam mê ẩm thực của bếp trưởng Trần Minh Khôi bắt đầu từ những ngày thơ ấu bên bếp than của cha tại Thủ Đức. Sau nhiều năm làm việc tại các nhà hàng ở Sài Gòn và Melbourne, anh trở về quê nhà và thành lập Grilli vào năm 2012, với sáu chiếc bàn nhỏ và một bếp than hoa.',
+    'Từ những món nướng mang hương vị thân quen, Grilli dần kết hợp kỹ thuật chế biến phương Tây với nguồn nguyên liệu địa phương, đưa những chai vang từ các vùng đất nổi tiếng trên thế giới đến gần hơn với ẩm thực Việt.',
+    'Hơn một thập kỷ trôi qua, Grilli vẫn giữ thói quen lựa chọn nguyên liệu mỗi sớm, nhóm bếp trước giờ đón khách và dành đủ thời gian để từng món ăn đạt đến hương vị trọn vẹn nhất.',
   ],
-  quote: 'Than đã đượm, nguyên liệu đã tươi thì gia vị chỉ cần vừa đủ để giữ lấy mùi thơm tự nhiên.',
-  quoteBy: 'Bếp trưởng Trần Minh Khôi',
+  quote: 'Điều tôi yêu nhất ở bếp than là sự kiên nhẫn. Mỗi nguyên liệu có một thời điểm chín ngon nhất, và người đầu bếp phải biết chờ đợi khoảnh khắc ấy.',
+  quoteBy: 'Trần Minh Khôi, Bếp trưởng & Nhà sáng lập Grilli',
   stats: [
-    { value: 14, suffix: '', label: 'Năm giữ lửa than' },
-    { value: 46, suffix: '', label: 'Món trong thực đơn' },
-    { value: 140, suffix: '', label: 'Nhãn vang trong tủ' },
-    { value: 38000, suffix: '+', label: 'Lượt khách mỗi năm' },
+    { value: 14, suffix: '', label: 'Năm hành trình' },
+    { value: 46, suffix: '', label: 'Món ăn đặc sắc' },
+    { value: 140, suffix: '', label: 'Nhãn rượu vang' },
+    { value: 38000, suffix: '+', label: 'Thực khách mỗi năm' },
   ],
 }
 
-export interface SignatureDish {
-  id: string
-  index: string
-  name: string
-  origin: string
-  description: string
-  notes: string[]
-  price: number
-  image: string
-}
-
-export const signatureDishes: SignatureDish[] = [
+// The showcase and the dish dialog share the same menu entry.
+export const signatureDishes = [
   {
     id: 'wagyu',
-    index: '01',
-    name: 'Thăn bò Wagyu nướng than',
-    origin: 'Wagyu Úc MB6 · ủ khô 14 ngày',
+    origin: 'Wagyu Úc MB6 · Ủ khô 14 ngày',
     description:
-      'Thăn ngoại Wagyu Úc MB6 ủ khô 14 ngày, nướng trên than nhãn ở 380°C rồi nghỉ 6 phút trước khi thái. Sốt tiêu xanh Phú Quốc dọn riêng để bạn cảm nhận trọn vị ngọt của miếng đầu tiên.',
-    notes: ['200g', 'Chín vừa', 'Than nhãn'],
-    price: 890000,
-    image: 'images/sig-wagyu.webp',
+      'Trên bếp than nhãn, những vân mỡ tan dần, để lại lớp vỏ xém thơm. Thử miếng đầu tiên khi còn nóng, rồi chấm thêm chút sốt tiêu xanh Phú Quốc.',
+    notes: ['Thăn ngoại', 'Độ chín tùy chọn'],
+  },
+  {
+    id: 'ribs',
+    origin: 'Sườn non · Mật ong U Minh',
+    description:
+      'Sau bốn giờ rim với nước dừa, thịt sườn mềm, dễ tách khỏi xương. Lớp sốt BBQ mật ong sánh lại trên than hồng, thơm khói và ngọt dịu.',
+    notes: ['Nướng than hoa', 'Dưa leo muối'],
   },
   {
     id: 'salmon',
-    index: '02',
-    name: 'Cá hồi áp chảo, sốt chanh dây',
-    origin: 'Cá hồi Na Uy · chanh dây Lâm Đồng',
+    origin: 'Cá hồi Na Uy · Chanh dây Lâm Đồng',
     description:
-      'Phi lê cá hồi Na Uy áp chảo săn mặt đến khi dậy vân nướng thơm, phần thịt giữa giữ sắc cam hồng ẩm mượt. Đặt trên bí ngòi, cà rốt thái sợi xào bơ lạt và cải bó xôi non, kèm chanh xanh tươi và sốt chanh dây dọn riêng.',
-    notes: ['180g', 'Vân nướng thơm', 'Không gluten'],
-    price: 420000,
-    image: 'images/sig-salmon.webp',
-  },
-  {
-    id: 'seabass',
-    index: '03',
-    name: 'Cá chẽm nướng vỉ gang, sốt cà chua bi',
-    origin: 'Cá chẽm Vũng Tàu · tiêu đen Phú Quốc',
-    description:
-      'Phi lê cá chẽm Vũng Tàu khứa caro mặt trên, ướp muối biển cùng tiêu đen giã dập rồi nướng trực tiếp trên vỉ gang than hồng cho dậy làn khói mỏng. Lên bàn dùng kèm sốt cà chua bi nấu thì là dọn nóng.',
-    notes: ['200g', 'Khói than hồng', 'Hải sản trong ngày'],
-    price: 345000,
-    image: 'images/sig-seabass.webp',
+      'Cá hồi áp chảo vàng mặt, bên trong vẫn mềm mọng. Vị chua thanh của chanh dây quyện cùng bơ lạt, làm dịu vị béo của cá.',
+    notes: ['Phi lê', 'Rau củ xào bơ'],
   },
   {
     id: 'mousse',
-    index: '04',
-    name: 'Bánh kem phúc bồn tử & hạt dẻ cười',
-    origin: 'Phúc bồn tử Đà Lạt · kem mascarpone vani',
+    origin: 'Phúc bồn tử Đà Lạt · Mascarpone',
     description:
-      'Cốt bánh hạnh nhân mềm xen hai lớp kem mascarpone vani và mứt phúc bồn tử chua thanh, phủ sô-cô-la trắng rắc hạt dẻ cười cùng trái phúc bồn tử tươi nguyên cuống. Bếp làm mẻ nhỏ mỗi sáng, cuối tuần thường hết trước 21 giờ.',
-    notes: ['1 phần', 'Mẻ nhỏ trong ngày', 'Hết sớm cuối tuần'],
-    price: 135000,
-    image: 'images/sig-mousse.webp',
+      'Mứt phúc bồn tử chua dịu xen giữa lớp bánh hạnh nhân và kem vani mềm mịn. Hạt dẻ cười rang giòn điểm thêm vị bùi trong từng miếng bánh.',
+    notes: ['Cốt hạnh nhân', 'Làm mỗi sáng'],
   },
-]
+].map(({ id, origin, description, notes }, i) => {
+  const item = menu.find((dish) => dish.id === id)
+  if (!item?.pairing || !item.portion) throw new Error(`Missing signature dish details: ${id}`)
+  return {
+    id,
+    index: String(i + 1).padStart(2, '0'),
+    name: item.name,
+    price: item.price,
+    image: item.image,
+    wine: item.pairing.name,
+    origin,
+    description,
+    notes: [item.portion, ...notes],
+  }
+})
 
 export const chef = {
   name: 'Trần Minh Khôi',
-  role: 'Bếp trưởng & người sáng lập',
+  role: 'Bếp trưởng & Nhà sáng lập Grilli',
   image: 'images/chef.webp',
   quote:
-    'Tôi học nướng từ ba tôi, một người bán thịt nướng ở chợ Thủ Đức. Sau này đi làm bếp ở Sài Gòn và Melbourne, thứ tôi mang về không phải công thức mà là sự kiên nhẫn với lửa.',
-  bio: 'Hơn 18 năm đứng bếp, từng làm bếp phó tại hai nhà hàng steakhouse ở Melbourne trước khi về mở Grilli. Mỗi sáng anh vẫn tự đi chợ và chọn than.',
+    'Với tôi, một món nướng ngon là khi thực khách vẫn nhận ra vị ngọt tự nhiên của nguyên liệu giữa hương thơm của lửa than.',
+  bio: 'Với hơn 18 năm kinh nghiệm trong lĩnh vực ẩm thực, bếp trưởng Trần Minh Khôi kết hợp kỹ thuật nướng phương Tây cùng những nguyên liệu đặc trưng của Việt Nam, tạo nên dấu ấn riêng trong từng món ăn tại Grilli.',
   principles: [
-    { title: 'Nguyên liệu trong ngày', text: 'Hải sản và rau nhận trước 7 giờ sáng. Hết thì gạch món, không dùng hàng đông lạnh thay.' },
-    { title: 'Lửa than thật', text: 'Than nhãn và than đước, không dùng than tổ ong hay bếp ga cho món nướng.' },
-    { title: 'Nướng khi khách gọi', text: 'Không nướng sẵn, không hâm lại. Món lên bàn chậm hơn vài phút nhưng nóng và đúng độ chín.' },
+    { title: 'Tôn trọng nguyên liệu', text: 'Ưu tiên nguyên liệu tươi theo mùa, sử dụng gia vị vừa đủ để giữ trọn hương vị tự nhiên.' },
+    { title: 'Làm chủ ngọn lửa', text: 'Mỗi loại thịt, cá và rau củ đều được nướng ở nhiệt độ và thời gian phù hợp riêng.' },
+    { title: 'Chăm chút từng đĩa ăn', text: 'Từ độ chín, nước sốt đến cách trình bày, từng chi tiết đều được kiểm tra trước khi món ăn đến bàn thực khách.' },
   ],
 }
 

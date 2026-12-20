@@ -98,7 +98,7 @@ export default function Testimonials() {
   const resume = () => timer.current?.resume()
 
   return (
-    <section ref={root} className="section testi" aria-labelledby="testi-title">
+    <section ref={root} id="testimonials" className="section testi" aria-labelledby="testi-title">
       <div className="testi-bg has-bg-image" style={{ backgroundImage: "url('images/testimonial-bg.webp?v=4')" }} aria-hidden="true" />
       <div className="container">
         <div className="testi-head text-center">

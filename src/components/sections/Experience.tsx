@@ -41,7 +41,7 @@ const wineOptions: {
     tempTitle: 'Ướp lạnh ở 8 – 10°C',
     tempText:
       'Giữ trong xô đá suốt bữa ăn để trọn vị chua thanh của táo xanh và hậu vị khoáng mát lành.',
-    pair: 'Cá hồi Na Uy áp chảo, sốt chanh dây Lâm Đồng',
+    pair: 'Cá hồi Na Uy áp chảo, sốt bơ chanh dây Lâm Đồng',
   },
 ]
 
@@ -477,14 +477,14 @@ export default function Experience() {
         </div>
       </div>
 
-      <div className="section exp-list">
+      <div id="seating" className="section exp-list">
         <div className="container">
           <SectionHead
             subtitle="Chỗ ngồi theo dịp hẹn"
             title={<span id="exp-list-title">Ba góc ngồi cho từng buổi tối</span>}
             text="Tùy buổi hẹn hai người, bữa cơm gia đình hay tiệc chiêu đãi đối tác, bạn có thể chọn trước góc ngồi ưng ý khi đặt bàn."
           />
-          <ul className="exp-grid">
+          <ul id="chef-table" className="exp-grid">
             {experiences.map((e, idx) => (
               <li
                 key={e.id}

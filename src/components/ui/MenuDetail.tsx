@@ -5,6 +5,8 @@ import { gsap, useGSAP } from '../../lib/gsap'
 import { lockScroll, scrollToTarget } from '../../lib/scroll'
 import { prefillReservation } from '../../lib/events'
 import Button from './Button'
+import DishReviews from './DishReviews'
+import SaveDishButton from './SaveDishButton'
 import { IconClose } from './Icons'
 
 type Props = { item: MenuItem | null; onClose: () => void }
@@ -27,8 +29,7 @@ export default function MenuDetail({ item, onClose }: Props) {
           { y: 0, autoAlpha: 1, clipPath: 'inset(0% 0% 0% 0%)', duration: 0.6, ease: 'power3.out' },
           0.05,
         )
-        .from('.modal-media img', { scale: 1.15, duration: 1, ease: 'power3.out' }, 0.1)
-        .from('.modal-body > *', { y: 16, autoAlpha: 0, stagger: 0.05, duration: 0.45 }, 0.25)
+        .from('.modal-body > *, .modal-pairing, .modal-reserve, .modal-reviews', { y: 16, autoAlpha: 0, stagger: 0.05, duration: 0.45 }, 0.25)
     },
     { scope: ref, dependencies: [item], revertOnUpdate: true },
   )
@@ -52,7 +53,7 @@ export default function MenuDetail({ item, onClose }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeRef.current()
       if (e.key === 'Tab' && ref.current) {
-        const f = ref.current.querySelectorAll<HTMLElement>('button, a[href]')
+        const f = ref.current.querySelectorAll<HTMLElement>('button, a[href], select')
         const first = f[0]
         const last = f[f.length - 1]
         if (e.shiftKey && document.activeElement === first) (e.preventDefault(), last.focus())
@@ -81,9 +82,19 @@ export default function MenuDetail({ item, onClose }: Props) {
         <button ref={closeBtn} className="modal-close" onClick={close} aria-label="Đóng">
           <IconClose size={22} />
         </button>
-        <figure className="modal-media">
-          <img src={item.image} width="800" height="600" alt={item.name} className="img-cover" />
-        </figure>
+        <div className="modal-visual">
+          <figure className="modal-media">
+            <img src={item.image} width="800" height="600" alt={item.name} className="img-cover" />
+            <SaveDishButton dish={item} />
+          </figure>
+          {item.pairing && (
+            <div className="modal-pairing">
+              <h4 className="modal-label">Gợi ý gọi kèm</h4>
+              <p className="title-3">{item.pairing.name}</p>
+              <p className="body-4 muted">{item.pairing.note}</p>
+            </div>
+          )}
+        </div>
         <div className="modal-body">
           <p className="section-subtitle left">{item.portion ? `Khẩu phần: ${item.portion}` : 'Đồ uống'}</p>
           <h3 id="dish-title" className="headline-2">
@@ -118,19 +129,14 @@ export default function MenuDetail({ item, onClose }: Props) {
               {item.allergens.length ? `${item.allergens.join(', ')}.` : 'Không có nhóm dị ứng phổ biến.'} Báo lễ tân nếu bạn cần bếp điều chỉnh.
             </p>
           </div>
+        </div>
 
-          {item.pairing && (
-            <div className="modal-pairing">
-              <h4 className="modal-label">Gọi kèm</h4>
-              <p className="title-3">{item.pairing.name}</p>
-              <p className="body-4 muted">{item.pairing.note}</p>
-            </div>
-          )}
-
+        <div className="modal-reserve">
           <Button variant="secondary" onClick={reserve}>
             Đặt bàn & đặt trước món này
           </Button>
         </div>
+        <DishReviews key={item.id} item={item} />
       </div>
     </div>,
     document.body,

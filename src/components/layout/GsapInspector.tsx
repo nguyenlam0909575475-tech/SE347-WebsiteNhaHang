@@ -4,7 +4,7 @@ import { ScrollTrigger } from '../../lib/gsap'
 const SECTION_TECH: Record<string, { name: string; plugins: string }> = {
   home: { name: '01 · Hero Carousel', plugins: 'Timeline · Line Mask · quickTo Magnetic · Scrub Exit' },
   story: { name: '02 · Ba trụ cột & Câu chuyện', plugins: 'Clip-Path Curtain · Differential Scrub · Snap Counter' },
-  signature: { name: '03 · Món đặc trưng (Pin)', plugins: 'ScrollTrigger Pin + Scrub · Concentric SVG Arc · Circle Clip' },
+  signature: { name: '03 · Món đặc trưng', plugins: 'ScrollTrigger · Timeline · quickTo · SVG Arc · Circle Clip' },
   menu: { name: '04 · Thực đơn tương tác', plugins: 'ScrollTrigger.batch · Flip Layout · Price Line Draw · Spotlight' },
   chef: { name: '05 · Bếp trưởng & Triết lý', plugins: 'SplitText Word/Line Mask · 3D Fire Tilt · Progressive Rail' },
   experience: { name: '06 · Rót vang 3D & Gói tiệc', plugins: 'Proxy State Tween · Gravity Clip PBR · quickTo 3D Cards' },

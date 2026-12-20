@@ -29,6 +29,18 @@ export const IconClock = ({ size, ...p }: P) => (
   </svg>
 )
 
+export const IconHeart = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}>
+    <path d="M20.8 4.7a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.5a5.5 5.5 0 0 0 0-7.8Z" />
+  </svg>
+)
+
+export const IconWine = ({ size, ...p }: P) => (
+  <svg {...base(size)} {...p}>
+    <path d="M7 3h10l1 6a6 6 0 0 1-12 0l1-6ZM12 15v6m-4 0h8M6.3 8h11.4" />
+  </svg>
+)
+
 export const IconPhone = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}>
     <path d="M6.6 3.5h2.6l1.4 4-2 1.3a11 11 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z" />
@@ -89,6 +101,12 @@ export const IconCalendar = ({ size, ...p }: P) => (
 export const IconCheck = ({ size, ...p }: P) => (
   <svg {...base(size)} {...p}>
     <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+)
+
+export const IconArrowRight = ({ size = 16, ...p }: P) => (
+  <svg {...base(size)} style={{ verticalAlign: 'middle' }} {...p}>
+    <path d="M3 12h18m-6-6 6 6-6 6" />
   </svg>
 )
 

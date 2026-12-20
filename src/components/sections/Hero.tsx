@@ -5,7 +5,8 @@ import { scrollToTarget } from '../../lib/scroll'
 import Button from '../ui/Button'
 import { IconChevron, IconTable } from '../ui/Icons'
 
-const SLIDE_SECONDS = 7
+const SLIDE_SECONDS = 12
+const SLIDE_ZOOM = 1.08
 
 /**
  * Grilli hero, rebuilt with one GSAP timeline per slide change:
@@ -119,12 +120,17 @@ export default function Hero({ ready }: { ready: boolean }) {
         at + 0.75,
       )
 
-    if (!reduced) gsap.fromTo(bgs[next], { scale: 1 }, { scale: 1.15, duration: SLIDE_SECONDS + 1.5, ease: 'none' })
-
     indexRef.current = next
     setIndex(next)
 
     if (!reduced) {
+      gsap.fromTo(bgs[next], { scale: 1 }, {
+        scale: SLIDE_ZOOM,
+        duration: SLIDE_SECONDS,
+        ease: 'none',
+        overwrite: 'auto',
+      })
+
       timer.current = gsap.fromTo(
         q('.hero-progress-bar'),
         { scaleX: 0 },
@@ -132,7 +138,6 @@ export default function Hero({ ready }: { ready: boolean }) {
           scaleX: 1,
           duration: SLIDE_SECONDS,
           ease: 'none',
-          delay: 0.8,
           onComplete: () => show((indexRef.current + 1) % heroSlides.length),
         },
       )
@@ -167,22 +172,33 @@ export default function Hero({ ready }: { ready: boolean }) {
 
   return (
     <section ref={root} id="home" className="hero" aria-roledescription="carousel" aria-label="Giới thiệu Grilli">
-      <h1 className="sr-only">Grilli — nhà hàng nướng than và ẩm thực Âu–Việt tại TP. Thủ Đức</h1>
+      <h1 className="sr-only">Grilli — Món nướng than hoa &amp; Rượu vang tại Thủ Đức</h1>
 
       <div className="hero-bgs" aria-hidden="true">
+        <svg width="0" height="0" style={{ position: 'absolute' }}>
+          <defs>
+            <filter id="room-detail" colorInterpolationFilters="sRGB">
+              <feConvolveMatrix order="3" kernelMatrix="0 -1 0  -1 10 -1  0 -1 0" divisor="6" preserveAlpha="true" />
+            </filter>
+          </defs>
+        </svg>
         {heroSlides.map((s, i) => (
-          <img
-            key={s.image}
-            src={s.image}
-            width="1880"
-            height="950"
-            alt=""
-            className="slider-bg img-cover"
-            fetchPriority={i === 0 ? 'high' : 'auto'}
-            loading={i === 0 ? 'eager' : 'lazy'}
-          />
+          <div key={s.image} className="slider-bg" data-active={index === i}>
+            <div className={s.candlelight ? 'hero-room' : 'hero-photo'}>
+              <picture>
+                {s.portrait && <source media="(orientation: portrait)" srcSet={s.portrait} />}
+                <img
+                  src={s.image}
+                  alt=""
+                  className="img-cover"
+                  fetchPriority={i === 0 ? 'high' : 'auto'}
+                  loading={i < 2 ? 'eager' : 'lazy'}
+                />
+              </picture>
+            </div>
+          </div>
         ))}
-        <div className="hero-shade" />
+        <div className={index === 0 || heroSlides[index].candlelight ? 'hero-shade hero-shade-dinner' : 'hero-shade'} />
       </div>
 
       <div className="hero-contents">
@@ -191,6 +207,7 @@ export default function Hero({ ready }: { ready: boolean }) {
             key={s.subtitle}
             className="slide-content text-center"
             aria-hidden={index !== i}
+            inert={index !== i}
             role="group"
             aria-roledescription="slide"
             aria-label={`${i + 1} / ${heroSlides.length}`}
@@ -205,8 +222,8 @@ export default function Hero({ ready }: { ready: boolean }) {
             </p>
             <p className="body-2 hero-text reveal">{s.text}</p>
             <div className="hero-actions reveal" onMouseEnter={pauseAuto} onMouseLeave={resumeAuto}>
-              <Button href="#menu" onClick={() => scrollToTarget('menu')} tabIndex={index === i ? 0 : -1}>
-                Xem thực đơn
+              <Button href={`#${s.target}`} onClick={() => scrollToTarget(s.target)}>
+                {s.cta}
               </Button>
             </div>
           </div>
@@ -226,6 +243,20 @@ export default function Hero({ ready }: { ready: boolean }) {
           <span className="hero-progress-bar" />
         </span>
         <span>{String(heroSlides.length).padStart(2, '0')}</span>
+      </div>
+
+      <div className="hero-dots hero-ui" role="group" aria-label="Chọn nội dung giới thiệu">
+        {heroSlides.map((slide, i) => (
+          <button
+            key={slide.subtitle}
+            type="button"
+            aria-label={slide.subtitle}
+            aria-pressed={index === i}
+            onClick={() => {
+              if (index !== i) show(i)
+            }}
+          />
+        ))}
       </div>
 
       <a

@@ -3,8 +3,45 @@ import { story } from '../../data/content'
 import { site } from '../../data/site'
 import { gsap, SplitText, useGSAP, MQ, prefersReducedMotion } from '../../lib/gsap'
 import SectionHead from '../ui/SectionHead'
+import { IconPhone } from '../ui/Icons'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN')
+
+const storyPhotos = [
+  { src: 'images/story-small.webp', alt: 'Đầu bếp bày món nướng ra đĩa' },
+  { src: 'images/exp-chef-table.webp', alt: 'Đầu bếp bên bếp than hoa' },
+  { src: 'images/gal-steak-spread.webp', alt: 'Thăn bò nướng thái lát trên thớt gỗ' },
+  { src: 'images/gal-toast.webp', alt: 'Ly vang đỏ dưới ánh đèn vàng' },
+]
+
+function rotateStoryPhotos(stack: HTMLElement) {
+  const cards = Array.from(stack.children)
+  const front = { xPercent: 0, yPercent: 0, rotation: 0, scale: 1, filter: 'blur(0px)', opacity: 1 }
+  const right = { xPercent: 19, yPercent: -8, rotation: 7, scale: 0.9, filter: 'blur(1.6px)', opacity: 0.75 }
+  const left = { ...right, xPercent: -19, rotation: -7 }
+  const back = { ...front, yPercent: -12, scale: 0.8, opacity: 0 }
+  const cycle = gsap.timeline({
+    repeat: -1,
+    defaults: { duration: 1, ease: 'power2.inOut' },
+    scrollTrigger: { trigger: stack, start: 'top bottom', end: 'bottom top', toggleActions: 'play pause resume pause' },
+  })
+
+  ;[front, right, back, left].forEach((pose, i) => gsap.set(cards[i], { ...pose, zIndex: i === 0 ? 3 : 1 }))
+  cards.forEach((_, i) => {
+    const [current, incoming, hidden, outgoing] = [...cards.slice(i), ...cards.slice(0, i)]
+    const at = i * 4 + 3
+    cycle
+      .set(incoming, { zIndex: 2 }, at)
+      .to(incoming, front, at)
+      .to(outgoing, back, at)
+      .to(hidden, right, at)
+      // Fade the center photo through the handoff so the depth change stays hidden.
+      .to(current, { ...left, opacity: 0, duration: 0.62 }, at)
+      .set(current, { zIndex: 1 }, at + 0.62)
+      .to(current, { opacity: left.opacity, duration: 0.38 }, at + 0.62)
+      .set(incoming, { zIndex: 3 }, at + 1)
+  })
+}
 
 export default function Story() {
   const root = useRef<HTMLElement>(null)
@@ -12,10 +49,6 @@ export default function Story() {
   const quickFns = useRef<{
     mainRX: gsap.QuickToFunc
     mainRY: gsap.QuickToFunc
-    subX: gsap.QuickToFunc
-    subY: gsap.QuickToFunc
-    badgeX: gsap.QuickToFunc
-    badgeY: gsap.QuickToFunc
   } | null>(null)
 
   useGSAP(
@@ -26,24 +59,34 @@ export default function Story() {
       mm.add(MQ.motion, () => {
         // 1. Editorial SplitText masked line reveal for title & paragraphs + scrubbed quote illumination
         const titleSplit = SplitText.create(q('#story-title')[0], { type: 'lines', mask: 'lines' })
-        const paraSplits = q('.story-para').map((el) => SplitText.create(el, { type: 'lines', mask: 'lines' }))
         const quoteSplit = SplitText.create(q('.story-quote p')[0], { type: 'words' })
 
-        const copyTl = gsap.timeline({
-          scrollTrigger: { trigger: q('.story-copy')[0], start: 'top 78%', once: true },
+        const copyTrigger = { trigger: q('.story-copy')[0], start: 'top 78%', once: true }
+        // Re-measure while fonts load, then let the browser wrap the text after the reveal.
+        const paragraphs = SplitText.create(q('.story-para'), {
+          type: 'lines',
+          linesClass: 'story-line',
+          mask: 'lines',
+          autoSplit: true,
+          onSplit: (split) => gsap.from(split.lines, {
+            scrollTrigger: { ...copyTrigger },
+            delay: 0.34,
+            yPercent: 105,
+            autoAlpha: 0,
+            stagger: 0.045,
+            duration: 0.78,
+            ease: 'power3.out',
+            onComplete: () => split.revert(),
+          }),
         })
 
+        const copyTl = gsap.timeline({ scrollTrigger: copyTrigger })
         copyTl
           .from(q('.story-copy .section-subtitle'), { y: 16, autoAlpha: 0, duration: 0.65, ease: 'power3.out' })
           .from(
             titleSplit.lines,
             { yPercent: 112, autoAlpha: 0, stagger: 0.11, duration: 0.95, ease: 'expo.out' },
             0.12,
-          )
-          .from(
-            paraSplits.flatMap((s) => s.lines),
-            { yPercent: 105, autoAlpha: 0, stagger: 0.045, duration: 0.78, ease: 'power3.out' },
-            0.34,
           )
           .fromTo(
             q('.story-quote-bar'),
@@ -87,13 +130,7 @@ export default function Story() {
             0.32,
           )
           .from(q('.story-main img'), { scale: 1.24, duration: 1.65, ease: 'expo.out' }, 0.05)
-          .fromTo(
-            q('.abs-img-1-inner'),
-            { clipPath: 'inset(100% 0% 0% 0%)', y: 28 },
-            { clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: 1.05, ease: 'expo.out' },
-            0.52,
-          )
-          .from(q('.abs-img-1 img'), { scale: 1.2, duration: 1.25, ease: 'power3.out' }, 0.52)
+          .from(q('.abs-img-1-inner'), { scale: 0.86, autoAlpha: 0, duration: 1.05, ease: 'expo.out' }, 0.52)
           .from(q('.abs-img-1-pattern'), { scaleY: 0, autoAlpha: 0, duration: 0.85, ease: 'power3.out' }, 0.62)
           .from(q('.abs-img-2'), { scale: 0.55, autoAlpha: 0, duration: 0.9, ease: 'back.out(1.6)' }, 0.72)
 
@@ -117,9 +154,9 @@ export default function Story() {
         )
         gsap.fromTo(
           q('.abs-img-1'),
-          { y: 24 },
+          { y: 10 },
           {
-            y: -38,
+            y: -14,
             ease: 'none',
             scrollTrigger: { trigger: banner, start: 'top bottom', end: 'bottom top', scrub: true },
           },
@@ -130,24 +167,20 @@ export default function Story() {
           scrollTrigger: { trigger: root.current, start: 'top bottom', end: 'bottom top', scrub: true },
         })
 
-        // Interactive pointer 3D depth across the 3-layer Story collage
+        rotateStoryPhotos(q('.abs-img-1-inner')[0] as HTMLElement)
+
+        // Only the main photo tilts with the pointer.
         const mainTilt = q('.story-main-tilt')[0] as HTMLElement
-        const subLayer = q('.abs-img-1-inner')[0] as HTMLElement
-        const badgeLayer = q('.abs-img-2')[0] as HTMLElement
         gsap.set(banner, { transformPerspective: 1000 })
 
         quickFns.current = {
           mainRX: gsap.quickTo(mainTilt, 'rotationX', { duration: 0.55, ease: 'power3.out' }),
           mainRY: gsap.quickTo(mainTilt, 'rotationY', { duration: 0.55, ease: 'power3.out' }),
-          subX: gsap.quickTo(subLayer, 'x', { duration: 0.55, ease: 'power3.out' }),
-          subY: gsap.quickTo(subLayer, 'y', { duration: 0.55, ease: 'power3.out' }),
-          badgeX: gsap.quickTo(badgeLayer, 'x', { duration: 0.5, ease: 'power3.out' }),
-          badgeY: gsap.quickTo(badgeLayer, 'y', { duration: 0.5, ease: 'power3.out' }),
         }
 
         return () => {
           titleSplit.revert()
-          paraSplits.forEach((s) => s.revert())
+          paragraphs.revert()
           quoteSplit.revert()
           quickFns.current = null
         }
@@ -190,20 +223,12 @@ export default function Story() {
     const ny = (e.clientY - rect.top) / rect.height - 0.5
     quickFns.current.mainRY(nx * 6)
     quickFns.current.mainRX(-ny * 5)
-    quickFns.current.subX(nx * 16)
-    quickFns.current.subY(ny * 14)
-    quickFns.current.badgeX(-nx * 12)
-    quickFns.current.badgeY(-ny * 12)
   }
 
   const onBannerLeave = () => {
     if (!quickFns.current) return
     quickFns.current.mainRX(0)
     quickFns.current.mainRY(0)
-    quickFns.current.subX(0)
-    quickFns.current.subY(0)
-    quickFns.current.badgeX(0)
-    quickFns.current.badgeY(0)
   }
 
   return (
@@ -213,12 +238,7 @@ export default function Story() {
           <div className="story-copy">
             <SectionHead
               subtitle={story.subtitle}
-              title={
-                <span id="story-title">
-                  {story.title[0]} <br className="br-lg" />
-                  {story.title[1]}
-                </span>
-              }
+              title={<span id="story-title">{story.title}</span>}
               align="left"
             />
             {story.paragraphs.map((p) => (
@@ -233,12 +253,13 @@ export default function Story() {
               <cite>— {story.quoteBy}</cite>
             </blockquote>
 
-            <div className="story-call">
-              <span className="contact-label">Đặt bàn qua điện thoại</span>
-              <a href={site.phoneHref} className="body-1 contact-number hover-underline">
-                {site.phone}
-              </a>
-            </div>
+            <a className="story-call" href={site.phoneHref}>
+              <IconPhone size={22} aria-hidden="true" />
+              <span className="story-call-details">
+                <span className="story-call-label">Đặt bàn qua điện thoại</span>
+                <span className="story-call-number">{site.phone}</span>
+              </span>
+            </a>
           </div>
 
           <figure
@@ -265,15 +286,10 @@ export default function Story() {
 
             <div className="abs-img abs-img-1">
               <span className="abs-img-1-pattern" aria-hidden="true" />
-              <div className="abs-img-1-inner has-shine">
-                <img
-                  src="images/story-small.webp"
-                  width="285"
-                  height="285"
-                  loading="lazy"
-                  alt="Đầu bếp bày thăn bò nướng ra đĩa tại bàn pass"
-                  className="w-100"
-                />
+              <div className="abs-img-1-inner">
+                {storyPhotos.map(({ src, alt }) => (
+                  <img key={src} src={src} alt={alt} width="285" height="285" loading="lazy" className="img-cover" />
+                ))}
               </div>
             </div>
 

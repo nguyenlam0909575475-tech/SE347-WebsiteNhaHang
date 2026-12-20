@@ -1,25 +1,13 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { site } from '../../data/site'
-import { gsap, SplitText, useGSAP, MQ } from '../../lib/gsap'
+import { gsap, useGSAP, MQ } from '../../lib/gsap'
 import Button from '../ui/Button'
 import SectionHead from '../ui/SectionHead'
-import { IconMail } from '../ui/Icons'
-
-function getServiceStatus() {
-  const now = new Date()
-  const mins = now.getHours() * 60 + now.getMinutes()
-  if (mins >= 8 * 60 && mins <= 10 * 60 + 30) return { open: true, text: 'Đang phục vụ điểm tâm & cà phê' }
-  if (mins >= 11 * 60 && mins <= 14 * 60) return { open: true, text: 'Đang mở cửa · Phục vụ bữa trưa' }
-  if (mins >= 17 * 60 + 30 && mins <= 22 * 60) return { open: true, text: 'Đang mở cửa · Phục vụ bữa tối' }
-  if (mins < 8 * 60) return { open: false, text: 'Mở cửa lúc 08:00 sáng nay' }
-  if (mins < 11 * 60) return { open: false, text: 'Ca trưa đón khách lúc 11:00' }
-  if (mins < 17 * 60 + 30) return { open: false, text: 'Ca tối đón khách lúc 17:30' }
-  return { open: false, text: 'Đã khép ca tối · Hẹn quý khách 08:00 sáng mai' }
-}
+import { IconArrowRight, IconMail } from '../ui/Icons'
+import ServiceStatus from '../ui/ServiceStatus'
 
 export default function Contact() {
   const root = useRef<HTMLElement>(null)
-  const service = useMemo(() => getServiceStatus(), [])
   const [email, setEmail] = useState('')
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
@@ -28,14 +16,6 @@ export default function Contact() {
       const q = gsap.utils.selector(root)
       const mm = gsap.matchMedia()
       mm.add(MQ.motion, () => {
-        const headSplit = SplitText.create(q('#contact-title')[0], { type: 'lines', mask: 'lines' })
-
-        gsap
-          .timeline({ scrollTrigger: { trigger: q('.section-head')[0], start: 'top 82%', once: true } })
-          .from(q('.section-head .section-subtitle'), { y: 14, autoAlpha: 0, duration: 0.55, ease: 'power3.out' })
-          .from(headSplit.lines, { yPercent: 112, autoAlpha: 0, duration: 0.85, ease: 'expo.out' }, 0.08)
-          .from(q('.section-head .section-text'), { y: 16, autoAlpha: 0, duration: 0.65, ease: 'power3.out' }, 0.22)
-
         gsap.from(q('.contact-brand-card'), {
           y: 36,
           autoAlpha: 0,
@@ -69,7 +49,6 @@ export default function Contact() {
           },
         )
 
-        return () => headSplit.revert()
       })
     },
     { scope: root },
@@ -84,12 +63,12 @@ export default function Contact() {
     const list = JSON.parse(localStorage.getItem('grilli:newsletter') || '[]') as string[]
     if (!list.includes(email.trim())) list.push(email.trim())
     localStorage.setItem('grilli:newsletter', JSON.stringify(list))
-    setMsg({ ok: true, text: 'Cảm ơn quý khách. Thực đơn mùa mới và lịch thử vang sẽ được gửi tới hộp thư của bạn.' })
+    setMsg({ ok: true, text: 'Cảm ơn bạn đã đăng ký nhận bản tin từ bếp Grilli.' })
     setEmail('')
   }
 
   return (
-    <section ref={root} id="contact" className="section contact" aria-labelledby="contact-title">
+    <section ref={root} id="contact" className="section contact" aria-label="Liên hệ và chỉ đường">
       <div
         className="contact-bg has-bg-image"
         style={{ backgroundImage: "url('images/footer-bg.webp')" }}
@@ -99,8 +78,8 @@ export default function Contact() {
       <div className="container">
         <SectionHead
           subtitle="Liên hệ & Chỉ đường"
-          title={<span id="contact-title">Hẹn gặp quý khách tại Linh Trung</span>}
-          text="Nằm yên tĩnh cách Làng Đại học Thủ Đức 5 phút di chuyển, đối diện công viên Linh Trung — có sân đỗ ô tô rộng rãi và giữ xe máy miễn phí ngay trước sảnh."
+          title="Hẹn gặp quý khách tại Thủ Đức"
+          text={site.addressFull}
         />
 
         <div className="contact-grid">
@@ -108,10 +87,7 @@ export default function Contact() {
             <img src="images/grilli/logo.svg" width="160" height="50" loading="lazy" alt="Grilli" className="logo" />
 
             <div className="contact-status-wrap">
-              <span className={`service-pill ${service.open ? 'is-open' : 'is-rest'}`}>
-                <span className="service-dot" aria-hidden="true" />
-                {service.text}
-              </span>
+              <ServiceStatus />
             </div>
 
             <address className="body-4 contact-brand-address">{site.addressFull}</address>
@@ -144,8 +120,8 @@ export default function Contact() {
               <div className="separator" />
             </div>
 
-            <p className="title-1">Bản tin từ bếp Grilli</p>
-            <p className="label-1">Mỗi tháng một lá thư nhỏ gửi thực đơn theo mùa và lịch Đêm thử vang thứ Sáu.</p>
+            <p id="newsletter-title" className="title-1">Bản tin từ bếp Grilli</p>
+            <p className="label-1">Để lại email nếu bạn muốn nhận tin khi bếp có món nướng theo mùa hoặc rượu vang mới nhập hầm.</p>
 
             <form className="input-wrapper" onSubmit={subscribe} noValidate>
               <div className="icon-wrapper">
@@ -173,7 +149,7 @@ export default function Contact() {
             </p>
           </div>
 
-          <div className="contact-map-wrap">
+          <div id="map" className="contact-map-wrap">
             <span className="map-corner tl" aria-hidden="true" />
             <span className="map-corner tr" aria-hidden="true" />
             <span className="map-corner bl" aria-hidden="true" />
@@ -186,7 +162,7 @@ export default function Contact() {
                 target="_blank"
                 rel="noreferrer"
                 className="contact-map-canvas"
-                aria-label="Mở bản đồ chỉ đường tới nhà hàng Grilli — 102 Đường số 9, phường Linh Trung, TP. Thủ Đức trên Google Maps"
+                aria-label={`Chỉ đường tới Grilli tại ${site.address} trên Google Maps`}
               >
                 <svg
                   className="contact-map-svg"
@@ -252,18 +228,18 @@ export default function Contact() {
                     <path d="M518 128 L544 530" />
                   </g>
 
-                  {/* Major arterial roads: Quốc lộ 1A, Hoàng Diệu 2, Đường số 9 */}
+                  {/* Surrounding roads */}
                   <path d="M-10 158 Q 290 134 650 112" stroke="rgba(228, 197, 144, 0.25)" strokeWidth="10" />
                   <path d="M-10 158 Q 290 134 650 112" stroke="#181410" strokeWidth="6" />
 
                   <path d="M60 504 Q 230 392 650 362" stroke="rgba(228, 197, 144, 0.2)" strokeWidth="8" />
                   <path d="M60 504 Q 230 392 650 362" stroke="#181410" strokeWidth="4.5" />
 
-                  {/* Đường số 9 (highlighted golden avenue passing Grilli) */}
+                  {/* Highlighted street passing Grilli */}
                   <path d="M304 20 L352 540" stroke="rgba(228, 197, 144, 0.56)" strokeWidth="7" />
                   <path d="M304 20 L352 540" stroke="#241c13" strokeWidth="3.5" />
 
-                  {/* Highlighted approach route from Quốc lộ 1A -> 102 Đường số 9 */}
+                  {/* Highlighted approach route */}
                   <path
                     d="M426 128 L314 136 L326 268"
                     stroke="#e4c590"
@@ -292,7 +268,7 @@ export default function Contact() {
                     letterSpacing="1.5"
                     transform="rotate(84.5 332 168)"
                   >
-                    ĐƯỜNG SỐ 9
+                    HẺM 47
                   </text>
                   <text
                     x="418"
@@ -302,7 +278,7 @@ export default function Contact() {
                     letterSpacing="1.4"
                     transform="rotate(-3.5 418 366)"
                   >
-                    HOÀNG DIỆU 2 · THỦ ĐỨC
+                    ĐƯỜNG SỐ 17 · THỦ ĐỨC
                   </text>
 
                   {/* Compass Rose (Top-Left) */}
@@ -315,7 +291,7 @@ export default function Contact() {
                     </text>
                   </g>
 
-                  {/* Grilli Location Pin at 102 Đường số 9 */}
+                  {/* Grilli location pin */}
                   <g transform="translate(326, 268)">
                     <circle className="map-pin-pulse" r="28" fill="rgba(228, 197, 144, 0.16)" />
                     <circle r="16" fill="rgba(228, 197, 144, 0.24)" stroke="rgba(228, 197, 144, 0.65)" strokeWidth="1" />
@@ -332,10 +308,10 @@ export default function Contact() {
                         strokeWidth="1"
                       />
                       <text x="12" y="21" fill="#e4c590" fontSize="12" fontWeight="700" letterSpacing="1.2">
-                        GRILLI LINH TRUNG
+                        GRILLI THỦ ĐỨC
                       </text>
                       <text x="12" y="38" fill="rgba(255, 255, 255, 0.82)" fontSize="10.5">
-                        102 Đường số 9 · Sân đỗ ô tô
+                        {site.address}
                       </text>
                     </g>
                   </g>
@@ -347,10 +323,10 @@ export default function Contact() {
             <div className="contact-map-badge">
               <div>
                 <p className="map-badge-title">Grilli · Bếp Than Hoa & Rượu Vang</p>
-                <p className="map-badge-sub">102 Đường số 9, P. Linh Trung · Đỗ ô tô & giữ xe máy miễn phí</p>
+                <p className="map-badge-sub">{site.address} · Sơ đồ minh họa</p>
               </div>
               <a href={site.mapLink} target="_blank" rel="noreferrer" className="map-badge-btn">
-                Chỉ đường ↗
+                Chỉ đường <IconArrowRight />
               </a>
             </div>
           </div>

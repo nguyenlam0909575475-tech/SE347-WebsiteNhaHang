@@ -2,34 +2,32 @@ import { useRef } from 'react'
 import { gsap, useGSAP, MQ } from '../../lib/gsap'
 import { scrollToTarget } from '../../lib/scroll'
 import SectionHead from '../ui/SectionHead'
+import { IconArrowRight } from '../ui/Icons'
 
 const pillars = [
   {
     id: 'fire',
-    label: 'Lửa bếp',
-    title: 'Than nhãn & than đước',
-    text: 'Nhóm lò từ 9 giờ sáng để than đượm hồng không khói đen, giữ trọn vị ngọt tự nhiên của từng thớ thịt.',
+    title: 'Ẩm thực nướng than hoa',
+    text: 'Thịt bò tuyển chọn, hải sản tươi và rau củ theo mùa được chế biến trên bếp than hoa, mang đến hương thơm đặc trưng và vị ngọt tự nhiên trong từng món ăn.',
     image: 'images/pillar-1.webp',
-    target: 'signature',
-    cta: 'Xem món đặc trưng',
-  },
-  {
-    id: 'seafood',
-    label: 'Chợ sớm',
-    title: 'Nguyên liệu về lúc 6 giờ',
-    text: 'Cá chẽm Vũng Tàu, tôm sú Phan Thiết và rau mầm Củ Chi nhận mới mỗi sáng, hết trong ngày là tạm ngưng.',
-    image: 'images/pillar-2.webp',
     target: 'menu',
-    cta: 'Xem thực đơn',
+    cta: 'Khám phá thực đơn',
   },
   {
     id: 'cellar',
-    label: 'Hầm vang & Quầy bar',
-    title: '140 nhãn vang & khói gỗ',
-    text: 'Vang mở theo ly đổi mỗi tuần và những ly cocktail xông khói gỗ sồi pha ngay tại bàn.',
-    image: 'images/pillar-3.webp',
+    title: 'Rượu vang tuyển chọn',
+    text: 'Với bộ sưu tập hơn một trăm nhãn vang, Grilli mang đến những gợi ý kết hợp rượu và món ăn phù hợp với khẩu vị của từng thực khách.',
+    image: 'images/exp-wine.webp',
     target: 'experience',
-    cta: 'Khám phá tủ vang',
+    cta: 'Trải nghiệm thưởng vang',
+  },
+  {
+    id: 'space',
+    title: 'Không gian ấm cúng',
+    text: 'Ánh đèn vàng dịu nhẹ, nội thất gỗ trầm ấm và những khoảng không gian riêng tư tạo nên một nơi lý tưởng để thưởng thức bữa ăn và tận hưởng những cuộc trò chuyện.',
+    image: 'images/gal-room-window.webp',
+    target: 'gallery',
+    cta: 'Khám phá không gian',
   },
 ]
 
@@ -59,9 +57,20 @@ export default function Pillars() {
             { clipPath: 'inset(100% 0% 0% 0%)' },
             { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.15, stagger: 0.14, ease: 'power4.inOut' },
           )
-          .from(q('.pillar-banner img'), { scale: 1.22, duration: 1.4, stagger: 0.14, ease: 'power3.out' }, 0)
+          .from(q('.pillar-banner img'), {
+            scale: 1.22,
+            duration: 1.4,
+            stagger: 0.14,
+            ease: 'power3.out',
+            clearProps: 'transform',
+          }, 0)
           .from(q('.pillar-pattern'), { scaleY: 0, autoAlpha: 0, duration: 0.9, stagger: 0.14, ease: 'power3.out' }, 0.35)
-          .from(q('.pillar-body > *'), { y: 18, autoAlpha: 0, duration: 0.65, stagger: 0.06 }, 0.5)
+          .fromTo(
+            q('.pillar-body'),
+            { y: 18, autoAlpha: 0 },
+            { y: 0, autoAlpha: 1, duration: 0.65, stagger: 0.14 },
+            0.5,
+          )
 
         gsap.to(q('.shape-pillar-1'), {
           y: -70,
@@ -124,12 +133,12 @@ export default function Pillars() {
   )
 
   return (
-    <section ref={root} className="section pillars bg-black-10 text-center" aria-labelledby="pillars-title">
+    <section ref={root} id="pillars" className="section pillars bg-black-10 text-center" aria-labelledby="pillars-title">
       <div className="container">
         <SectionHead
-          subtitle="Ba điều giữ lửa"
-          title={<span id="pillars-title">Từ chợ sớm đến bàn ăn tối</span>}
-          text="Ba thói quen được căn bếp số 102 Đường số 9 giữ nguyên suốt mười bốn năm qua."
+          subtitle="Chào mừng đến với Grilli"
+          title={<span id="pillars-title">Hương vị làm nên Grilli</span>}
+          text="Suốt hơn một thập kỷ, Grilli theo đuổi một triết lý ẩm thực giản dị: chọn nguyên liệu thật ngon, chế biến bằng sự tận tâm và thưởng thức cùng những người thân yêu."
         />
 
         <ul className="pillars-grid">
@@ -142,11 +151,10 @@ export default function Pillars() {
                 </figure>
               </div>
               <div className="pillar-body">
-                <p className="label-2 gold pillar-label">{p.label}</p>
                 <h3 className="title-2 pillar-title">{p.title}</h3>
                 <p className="body-4 muted pillar-text">{p.text}</p>
                 <button type="button" className="btn-text hover-underline" onClick={() => scrollToTarget(p.target)}>
-                  {p.cta}
+                  {p.cta} <IconArrowRight />
                 </button>
               </div>
             </li>
